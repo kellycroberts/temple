@@ -116,9 +116,12 @@
     .row.half-hour::before { content: "◦"; margin-right: 8px; }
     .time { font-weight: 700; margin-right: 4px; }
     /* Write-in space for actual Endowment attendance */
-    .actual { margin-left: auto; padding-left: 10px; white-space: nowrap; font-weight: 600; color: #334155; }
+    .actual { margin-left: auto; padding-left: 10px; width: 126px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
     .actual .blank { display: inline-block; width: 38px; border-bottom: 1px solid #475569; margin: 0 8px 0 4px; }
     .actual .blank:last-child { margin-right: 0; }
+    .endowments .card-header { display: flex; }
+    .endowments .card-header { align-items: center; }
+    .actual-label { margin-left: auto; text-align: right; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
     .endowments .row { padding: 4px 0; }
     .empty { color: #64748b; font-style: italic; font-size: 12.5px; }
 
@@ -195,7 +198,7 @@
     <div class="site-url">temple.kellycroberts.net</div>
 
     <div class="card endowments">
-      <div class="card-header">ENDOWMENTS</div>
+      <div class="card-header">ENDOWMENTS<span class="actual-label">ACTUAL</span></div>
       <div class="card-body" id="endowmentsList"><div class="empty">Waiting for PDF...</div></div>
     </div>
 
