@@ -108,6 +108,11 @@
     .row.half-hour { padding-left: 18px; }
     .row.half-hour::before { content: "◦"; margin-right: 8px; }
     .time { font-weight: 700; margin-right: 4px; }
+    /* Write-in space for actual Endowment attendance */
+    .actual { margin-left: auto; padding-left: 10px; white-space: nowrap; font-weight: 600; color: #334155; }
+    .actual .blank { display: inline-block; width: 38px; border-bottom: 1px solid #475569; margin: 0 8px 0 4px; }
+    .actual .blank:last-child { margin-right: 0; }
+    .endowments .row { padding: 4px 0; }
     .empty { color: #64748b; font-style: italic; font-size: 12.5px; }
 
     /* Section colors matching the schedule chart */
@@ -324,7 +329,7 @@
 
           endowments.push({
             mins,
-            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${liveNote}`
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${liveNote}<span class="actual">F<span class="blank"></span>M<span class="blank"></span></span>`
           });
         } else if (/Sealing/i.test(block)) {
           const g = genderCounts(block);
