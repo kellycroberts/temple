@@ -134,18 +134,27 @@
       }
       body { background: #fff; padding: 0; }
       .controls { display: none !important; }
-      .sheet { box-shadow: none; max-width: 100%; width: 5.2in; padding: 0.15in; }
-
-      /* Landscape paper, card upright, scaled (by the script below)
-         so it fills the page from top to bottom, centered left to right. */
-      @page { size: letter landscape; margin: 0.4in; }
+      /* Half-letter card: landscape letter paper with no page margins.
+         The card fills exactly the left half (5.5in wide x 8.5in tall),
+         so folding the sheet in half gives a card that fits perfectly.
+         The script below scales the content to fill the card. */
+      @page { size: letter landscape; margin: 0; }
       html, body { height: 100%; overflow: hidden; }
       .sheet {
         position: absolute;
         top: 0;
-        left: 50%;
-        margin-left: -2.6in;
-        transform-origin: top center;
+        left: 0;
+        width: 5.5in;
+        height: 8.5in;
+        max-width: none;
+        padding: 0.35in;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+      }
+      .sheet-inner {
+        width: var(--print-inner-width, 4.8in);
+        transform-origin: top left;
         transform: scale(var(--print-scale, 1));
       }
     }
@@ -165,6 +174,7 @@
   </div>
 
   <div class="sheet" id="sheet">
+   <div class="sheet-inner" id="sheetInner">
     <div class="header">
       <h1>FARMINGTON NEW MEXICO TEMPLE</h1>
       <p id="scheduleDate">Daily Schedule of Ordinances • Drop PDF Above to Load</p>
@@ -189,6 +199,7 @@
       <div class="card-header">BAPTISMS</div>
       <div class="card-body" id="baptismsList"><div class="empty">Waiting for PDF...</div></div>
     </div>
+   </div>
   </div>
 
   <script>
@@ -212,19 +223,20 @@
       if (e.target.files[0]) processPDF(e.target.files[0]);
     });
 
-    // Before printing, size the card to fill the landscape page height
-    // (8.5in paper minus 0.4in margins top and bottom = 7.7in).
-    const sheetEl = document.getElementById("sheet");
+    // Before printing, scale the content to fill the 5.5in x 8.5in card
+    // (minus 0.35in padding on each side: 4.8in x 7.8in of room).
+    const innerEl = document.getElementById("sheetInner");
     function fitSheetForPrint() {
-      const saved = sheetEl.style.cssText;
-      sheetEl.style.width = "5.2in";
-      sheetEl.style.maxWidth = "none";
-      sheetEl.style.padding = "0.15in";
-      const h = sheetEl.offsetHeight;
-      sheetEl.style.cssText = saved;
-      const pageH = 7.7 * 96, pageW = 10.2 * 96, cardW = 5.2 * 96;
-      const scale = Math.min(pageH / h, pageW / cardW);
-      sheetEl.style.setProperty("--print-scale", scale.toFixed(3));
+      const roomW = 4.8 * 96, roomH = 7.8 * 96;
+      let scale = 1;
+      for (let i = 0; i < 4; i++) {
+        innerEl.style.width = (roomW / scale) + "px";
+        const h = innerEl.offsetHeight;
+        scale = Math.max(0.5, Math.min(1.6, roomH / h));
+      }
+      innerEl.style.width = "";
+      innerEl.style.setProperty("--print-inner-width", (roomW / scale).toFixed(1) + "px");
+      innerEl.style.setProperty("--print-scale", scale.toFixed(3));
     }
     window.addEventListener("beforeprint", fitSheetForPrint);
 
@@ -279,8 +291,9 @@
       document.getElementById("scheduleDate").textContent =
         "Daily Schedule of Ordinances • " + (dateMatch ? dateMatch[0] : "Weekly Summary");
 
-      // Split into session blocks starting at timestamps like 8:00 AM
-      const blocks = text.split(/(?=\b\d{1,2}:\d{2}\s*(?:AM|PM)\b)/i);
+      // Split into session blocks at headers like "Dec 12, 8:00 AM Baptism".
+      // (Splitting on every time would also split on notes like "9:00 AM arrival".)
+      const blocks = text.split(/(?=\b[A-Z][a-z]{2}\s+\d{1,2},\s+\d{1,2}:\d{2}\s*(?:AM|PM)\b)/);
 
       const endowments = [];
       const sealings = [];
@@ -288,7 +301,7 @@
       const baptisms = [];
 
       for (const block of blocks) {
-        const timeMatch = block.match(/^(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
+        const timeMatch = block.match(/^[A-Z][a-z]{2}\s+\d{1,2},\s+(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
         if (!timeMatch) continue;
         const time = timeMatch[1].toUpperCase().replace(/\s+/, " ");
         const mins = timeToMinutes(time);
@@ -297,18 +310,16 @@
         const isHalfHour = /:30\s*(?:AM|PM)/i.test(time);
 
         if (/Endowment/i.test(block)) {
-          const g = genderCounts(block);
+          // Proxy patrons are listed before any living endowment group.
+          const livingIdx = block.search(/Living Endowment/i);
+          const proxyPart = livingIdx >= 0 ? block.slice(0, livingIdx) : block;
+          const g = genderCounts(proxyPart);
           const fTotal = g.F;
           const mTotal = g.M;
-          const totalMatch = block.match(/(\d+)\s+(?:Total|Patrons)\b/i);
-          const total = (fTotal + mTotal) > 0 ? (fTotal + mTotal) : (totalMatch ? totalMatch[1] : 0);
+          const totalMatch = block.match(/(\d+)\s+Total\s+Patrons/i);
+          const total = totalMatch ? totalMatch[1] : (fTotal + mTotal);
 
-          // Check for living endowment count
-          let liveNote = "";
-          const liveMatch = block.match(/Living[^)]*?(\d+)\s*(?:conf\.?\s*)?(M|F)/i);
-          if (liveMatch) {
-            liveNote = ` (${liveMatch[1]} ${liveMatch[2].toUpperCase()} live)`;
-          }
+          const liveNote = liveWorkNote(block);
 
           endowments.push({
             mins,
@@ -318,17 +329,18 @@
           const g = genderCounts(block);
           const fVal = g.F;
           const mVal = g.M;
-          const totalMatch = block.match(/(\d+)\s+(?:Total|Patrons)\b/i);
-          const total = (fVal + mVal) > 0 ? (fVal + mVal) : (totalMatch ? totalMatch[1] : 0);
+          const totalMatch = block.match(/(\d+)\s+Total\s+Patrons/i);
+          const total = totalMatch ? totalMatch[1] : (fVal + mVal);
 
           sealings.push({
             mins,
-            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M)`
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M)${liveWorkNote(block)}`
           });
         } else if (/Initiatory/i.test(block)) {
-          const isFemale = /Initiatory\s*\(F\)/i.test(block) || /\bF\b/.test(block.slice(0, 60));
-          const countMatch = block.match(/(\d+)\s*(?:conf\.?|confirmed|Patrons|Total)/i);
-          const count = countMatch ? parseInt(countMatch[1], 10) : 1;
+          // Header looks like "Proxy Initiatory (Female) ... 2 Total Female Patrons"
+          const isFemale = /Initiatory\s*\((?:Female|F)\)/i.test(block);
+          const countMatch = block.match(/(\d+)\s+Total\s+(?:(?:Female|Male)\s+)?Patrons/i);
+          const count = countMatch ? parseInt(countMatch[1], 10) : 0;
 
           if (!initiatoryMap.has(time)) {
             initiatoryMap.set(time, { mins, isHalfHour, M: 0, F: 0 });
@@ -337,8 +349,8 @@
           if (isFemale) entry.F += count;
           else entry.M += count;
         } else if (/Baptism/i.test(block)) {
-          const totalMatch = block.match(/(\d+)\s+(?:Patrons|Total)/i) || block.match(/Baptism[^\d]*(\d+)/i);
-          const total = totalMatch ? totalMatch[1] : "1";
+          const totalMatch = block.match(/(\d+)\s+Total\s+Patrons/i);
+          const total = totalMatch ? totalMatch[1] : "0";
           baptisms.push({
             mins,
             isHalfHour,
@@ -376,6 +388,21 @@
         counts[g] += parseInt(m[1], 10);
       }
       return counts;
+    }
+
+    // Live (own) ordinance work shows in the PDF as a name followed by
+    // "(M) Own" or "(F) Own". Returns e.g. " (1 M live)" or "".
+    function liveWorkNote(block) {
+      const live = { F: 0, M: 0 };
+      const re = /\((M|F|Male|Female)\)\s+Own\b/gi;
+      let m;
+      while ((m = re.exec(block)) !== null) {
+        live[m[1].toUpperCase().startsWith("F") ? "F" : "M"] += 1;
+      }
+      const parts = [];
+      if (live.F) parts.push(`${live.F} F`);
+      if (live.M) parts.push(`${live.M} M`);
+      return parts.length ? ` (${parts.join(" | ")} live)` : "";
     }
 
     function renderList(elementId, items) {
