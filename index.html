@@ -421,7 +421,7 @@
         if (/Endowment/i.test(block)) {
           // Counts everyone by gender, including people in a living
           // endowment group. Guests with no gender listed are shown separately
-          // so that F + M + guests adds up to the total.
+          // so that F + M + U adds up to the total.
           const g = genderCounts(block);
           const fTotal = g.F;
           const mTotal = g.M;
@@ -429,8 +429,8 @@
           const total = totalMatch ? totalMatch[1] : (fTotal + mTotal);
 
           const liveNote = liveWorkNote(block);
-          const guests = sumMatches(block, /(\d+)\s+Unassigned\s+Guests?/gi);
-          const guestNote = guests ? ` | ${guests} guest${guests === 1 ? "" : "s"}` : "";
+          const unknown = unknownCount(block);
+          const guestNote = unknown ? ` | ${unknown} U` : "";
 
           endowments.push({
             mins,
@@ -445,7 +445,7 @@
 
           sealings.push({
             mins,
-            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M)${liveWorkNote(block)}`
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M${unknownCount(block) ? ` | ${unknownCount(block)} U` : ""})${liveWorkNote(block)}`
           });
         } else if (/Initiatory/i.test(block)) {
           // Header looks like "Proxy Initiatory (Female) ... 2 Total Female Patrons"
@@ -499,6 +499,11 @@
         counts[g] += parseInt(m[1], 10);
       }
       return counts;
+    }
+
+    // People listed without a gender (e.g. "1 Unassigned Guests (gender unknown)").
+    function unknownCount(block) {
+      return sumMatches(block, /(\d+)\s+Unassigned\s+Guests?/gi);
     }
 
     function sumMatches(block, re) {
