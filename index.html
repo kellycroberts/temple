@@ -297,15 +297,11 @@
         const isHalfHour = /:30\s*(?:AM|PM)/i.test(time);
 
         if (/Endowment/i.test(block)) {
-          const totalMatch = block.match(/(\d+)\s+(?:Patrons|Total)/i) || block.match(/Endowment[^\d]*(\d+)/i);
-          const fConf = (block.match(/(\d+)\s*(?:conf\.?|confirmed)?\s*F\b/i) || [])[1] || "0";
-          const fUnconf = (block.match(/(\d+)\s*unconf\.?\s*F\b/i) || [])[1] || "0";
-          const mConf = (block.match(/(\d+)\s*(?:conf\.?|confirmed)?\s*M\b/i) || [])[1] || "0";
-          const mUnconf = (block.match(/(\d+)\s*unconf\.?\s*M\b/i) || [])[1] || "0";
-
-          const fTotal = parseInt(fConf, 10) + parseInt(fUnconf, 10);
-          const mTotal = parseInt(mConf, 10) + parseInt(mUnconf, 10);
-          const total = totalMatch ? totalMatch[1] : (fTotal + mTotal);
+          const g = genderCounts(block);
+          const fTotal = g.F;
+          const mTotal = g.M;
+          const totalMatch = block.match(/(\d+)\s+(?:Total|Patrons)\b/i);
+          const total = (fTotal + mTotal) > 0 ? (fTotal + mTotal) : (totalMatch ? totalMatch[1] : 0);
 
           // Check for living endowment count
           let liveNote = "";
@@ -319,12 +315,11 @@
             html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${liveNote}`
           });
         } else if (/Sealing/i.test(block)) {
-          const totalMatch = block.match(/(\d+)\s+(?:Patrons|Total)/i) || block.match(/Sealing[^\d]*(\d+)/i);
-          const fMatch = block.match(/(\d+)\s*F\b/i);
-          const mMatch = block.match(/(\d+)\s*M\b/i);
-          const fVal = fMatch ? fMatch[1] : "0";
-          const mVal = mMatch ? mMatch[1] : "0";
-          const total = totalMatch ? totalMatch[1] : (parseInt(fVal, 10) + parseInt(mVal, 10));
+          const g = genderCounts(block);
+          const fVal = g.F;
+          const mVal = g.M;
+          const totalMatch = block.match(/(\d+)\s+(?:Total|Patrons)\b/i);
+          const total = (fVal + mVal) > 0 ? (fVal + mVal) : (totalMatch ? totalMatch[1] : 0);
 
           sealings.push({
             mins,
@@ -368,6 +363,19 @@
         });
       renderList("initiatoryList", initiatoryRows);
       renderList("baptismsList", baptisms.sort((a, b) => a.mins - b.mins));
+    }
+
+    // Adds up lines like "3 Confirmed Female Patrons", "1 Unconfirmed Male Patron",
+    // "2 Living Female Patrons" or short forms like "3 F" / "4 M".
+    function genderCounts(block) {
+      const counts = { F: 0, M: 0 };
+      const re = /(\d+)\s+(?:(?:Confirmed|Unconfirmed|Conf\.?|Unconf\.?|Living|Proxy)\s+)*(Female|Male|F|M)\b/gi;
+      let m;
+      while ((m = re.exec(block)) !== null) {
+        const g = m[2].toUpperCase().startsWith("F") ? "F" : "M";
+        counts[g] += parseInt(m[1], 10);
+      }
+      return counts;
     }
 
     function renderList(elementId, items) {
