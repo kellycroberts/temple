@@ -319,9 +319,7 @@
           const totalMatch = block.match(/(\d+)\s+Total\s+Patrons/i);
           const total = totalMatch ? totalMatch[1] : (fTotal + mTotal);
 
-          let liveNote = "";
-          const liveMatch = block.match(/(\d+)\s+Total\s+for\s+Living\s+Endowment/i);
-          if (liveMatch) liveNote = ` • ${liveMatch[1]} living`;
+          const liveNote = liveWorkNote(block);
 
           endowments.push({
             mins,
@@ -336,7 +334,7 @@
 
           sealings.push({
             mins,
-            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M)`
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M)${liveWorkNote(block)}`
           });
         } else if (/Initiatory/i.test(block)) {
           // Header looks like "Proxy Initiatory (Female) ... 2 Total Female Patrons"
@@ -390,6 +388,21 @@
         counts[g] += parseInt(m[1], 10);
       }
       return counts;
+    }
+
+    // Live (own) ordinance work shows in the PDF as a name followed by
+    // "(M) Own" or "(F) Own". Returns e.g. " (1 M live)" or "".
+    function liveWorkNote(block) {
+      const live = { F: 0, M: 0 };
+      const re = /\((M|F|Male|Female)\)\s+Own\b/gi;
+      let m;
+      while ((m = re.exec(block)) !== null) {
+        live[m[1].toUpperCase().startsWith("F") ? "F" : "M"] += 1;
+      }
+      const parts = [];
+      if (live.F) parts.push(`${live.F} F`);
+      if (live.M) parts.push(`${live.M} M`);
+      return parts.length ? ` (${parts.join(" | ")} live)` : "";
     }
 
     function renderList(elementId, items) {
