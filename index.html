@@ -128,10 +128,10 @@
     .row::before { content: "•"; margin-right: 8px; font-weight: bold; }
     .row.half-hour { padding-left: 18px; }
     .row.half-hour::before { content: "◦"; margin-right: 8px; }
-    .time { font-weight: 700; margin-right: 4px; }
+    .time { font-weight: 700; margin-right: 4px; white-space: nowrap; }
     /* Write-in space for actual Endowment attendance */
-    .actual { margin-left: auto; padding-left: 10px; width: 126px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
-    .actual .blank { display: inline-block; width: 38px; border-bottom: 1px solid #475569; margin: 0 8px 0 4px; }
+    .actual { margin-left: auto; padding-left: 8px; width: 104px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
+    .actual .blank { display: inline-block; width: 30px; border-bottom: 1px solid #475569; margin: 0 8px 0 4px; }
     .actual .blank:last-child { margin-right: 0; }
     .endowments .card-header { display: flex; }
     .endowments .card-header { align-items: center; }
@@ -419,20 +419,22 @@
         const isHalfHour = /:30\s*(?:AM|PM)/i.test(time);
 
         if (/Endowment/i.test(block)) {
-          // Proxy patrons are listed before any living endowment group.
-          const livingIdx = block.search(/Living Endowment/i);
-          const proxyPart = livingIdx >= 0 ? block.slice(0, livingIdx) : block;
-          const g = genderCounts(proxyPart);
+          // Counts everyone by gender, including people in a living
+          // endowment group. Guests with no gender listed are shown separately
+          // so that F + M + guests adds up to the total.
+          const g = genderCounts(block);
           const fTotal = g.F;
           const mTotal = g.M;
           const totalMatch = block.match(/(\d+)\s+Total\s+Patrons/i);
           const total = totalMatch ? totalMatch[1] : (fTotal + mTotal);
 
           const liveNote = liveWorkNote(block);
+          const guests = sumMatches(block, /(\d+)\s+Unassigned\s+Guests?/gi);
+          const guestNote = guests ? ` | ${guests} guest${guests === 1 ? "" : "s"}` : "";
 
           endowments.push({
             mins,
-            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${liveNote}<span class="actual">F<span class="blank"></span>M<span class="blank"></span></span>`
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${guestNote}${liveNote}<span class="actual">F<span class="blank"></span>M<span class="blank"></span></span>`
           });
         } else if (/Sealing/i.test(block)) {
           const g = genderCounts(block);
@@ -475,11 +477,11 @@
         .sort((a, b) => a[1].mins - b[1].mins)
         .map(([time, data]) => {
           const parts = [];
-          if (data.M > 0) parts.push(`${data.M} M`);
           if (data.F > 0) parts.push(`${data.F} F`);
+          if (data.M > 0) parts.push(`${data.M} M`);
           return {
             isHalfHour: data.isHalfHour,
-            html: `<span class="time">${time}</span> — <strong>${parts.join(" • ")}</strong>`
+            html: `<span class="time">${time}</span> — <strong>${parts.join(" | ")}</strong>`
           };
         });
       renderList("initiatoryList", initiatoryRows);
@@ -497,6 +499,12 @@
         counts[g] += parseInt(m[1], 10);
       }
       return counts;
+    }
+
+    function sumMatches(block, re) {
+      let total = 0, m;
+      while ((m = re.exec(block)) !== null) total += parseInt(m[1], 10);
+      return total;
     }
 
     // Live (own) ordinance work shows in the PDF as a name followed by
