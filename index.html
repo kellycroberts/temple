@@ -135,6 +135,18 @@
       body { background: #fff; padding: 0; }
       .controls { display: none !important; }
       .sheet { box-shadow: none; max-width: 100%; width: 5.2in; padding: 0.15in; }
+
+      /* Print the card about 1/3 smaller and turned 90 degrees (clockwise)
+         so it lies sideways in the top-left corner of the page. */
+      @page { size: portrait; }
+      html, body { height: 100%; overflow: hidden; }
+      .sheet {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform-origin: top left;
+        transform: scale(0.667) rotate(90deg) translateY(-100%);
+      }
     }
   </style>
 </head>
