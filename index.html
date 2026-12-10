@@ -134,18 +134,27 @@
       }
       body { background: #fff; padding: 0; }
       .controls { display: none !important; }
-      .sheet { box-shadow: none; max-width: 100%; width: 5.2in; padding: 0.15in; }
-
-      /* Landscape paper, card upright, scaled (by the script below)
-         so it fills the page from top to bottom, centered left to right. */
-      @page { size: letter landscape; margin: 0.4in; }
+      /* Half-letter card: landscape letter paper with no page margins.
+         The card fills exactly the left half (5.5in wide x 8.5in tall),
+         so folding the sheet in half gives a card that fits perfectly.
+         The script below scales the content to fill the card. */
+      @page { size: letter landscape; margin: 0; }
       html, body { height: 100%; overflow: hidden; }
       .sheet {
         position: absolute;
         top: 0;
-        left: 50%;
-        margin-left: -2.6in;
-        transform-origin: top center;
+        left: 0;
+        width: 5.5in;
+        height: 8.5in;
+        max-width: none;
+        padding: 0.35in;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: hidden;
+      }
+      .sheet-inner {
+        width: var(--print-inner-width, 4.8in);
+        transform-origin: top left;
         transform: scale(var(--print-scale, 1));
       }
     }
@@ -165,6 +174,7 @@
   </div>
 
   <div class="sheet" id="sheet">
+   <div class="sheet-inner" id="sheetInner">
     <div class="header">
       <h1>FARMINGTON NEW MEXICO TEMPLE</h1>
       <p id="scheduleDate">Daily Schedule of Ordinances • Drop PDF Above to Load</p>
@@ -189,6 +199,7 @@
       <div class="card-header">BAPTISMS</div>
       <div class="card-body" id="baptismsList"><div class="empty">Waiting for PDF...</div></div>
     </div>
+   </div>
   </div>
 
   <script>
@@ -212,19 +223,20 @@
       if (e.target.files[0]) processPDF(e.target.files[0]);
     });
 
-    // Before printing, size the card to fill the landscape page height
-    // (8.5in paper minus 0.4in margins top and bottom = 7.7in).
-    const sheetEl = document.getElementById("sheet");
+    // Before printing, scale the content to fill the 5.5in x 8.5in card
+    // (minus 0.35in padding on each side: 4.8in x 7.8in of room).
+    const innerEl = document.getElementById("sheetInner");
     function fitSheetForPrint() {
-      const saved = sheetEl.style.cssText;
-      sheetEl.style.width = "5.2in";
-      sheetEl.style.maxWidth = "none";
-      sheetEl.style.padding = "0.15in";
-      const h = sheetEl.offsetHeight;
-      sheetEl.style.cssText = saved;
-      const pageH = 7.7 * 96, pageW = 10.2 * 96, cardW = 5.2 * 96;
-      const scale = Math.min(pageH / h, pageW / cardW);
-      sheetEl.style.setProperty("--print-scale", scale.toFixed(3));
+      const roomW = 4.8 * 96, roomH = 7.8 * 96;
+      let scale = 1;
+      for (let i = 0; i < 4; i++) {
+        innerEl.style.width = (roomW / scale) + "px";
+        const h = innerEl.offsetHeight;
+        scale = Math.max(0.5, Math.min(1.6, roomH / h));
+      }
+      innerEl.style.width = "";
+      innerEl.style.setProperty("--print-inner-width", (roomW / scale).toFixed(1) + "px");
+      innerEl.style.setProperty("--print-scale", scale.toFixed(3));
     }
     window.addEventListener("beforeprint", fitSheetForPrint);
 
