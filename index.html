@@ -135,7 +135,8 @@
       body { background: #fff; padding: 0; }
       .controls { display: none !important; }
       /* Half-letter card: landscape letter paper with no page margins.
-         The card fills exactly the left half (5.5in wide x 8.5in tall),
+         The card fills exactly the right half (5.5in wide x 8.5in tall),
+         which is the front once the sheet is folded in half,
          so folding the sheet in half gives a card that fits perfectly.
          The script below scales the content to fill the card. */
       @page { size: letter landscape; margin: 0; }
@@ -143,7 +144,7 @@
       .sheet {
         position: absolute;
         top: 0;
-        left: 0;
+        left: 5.5in;
         width: 5.5in;
         height: 8.5in;
         max-width: none;
