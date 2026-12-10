@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Farmington New Mexico Temple — Schedule Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .controls {
+      width: 100%;
+      max-width: 540px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .drop-zone {
+      border: 2px dashed #64748b;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 22px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #1e3a5f;
+      background: #f8fafc;
+    }
+    .drop-zone p { font-size: 15px; color: #334155; font-weight: 500; }
+    .drop-zone span { font-size: 13px; color: #64748b; display: block; margin-top: 4px; }
+    .btn-row { margin-top: 12px; display: flex; gap: 10px; justify-content: center; }
+    button {
+      background: #1e3a5f;
+      color: #fff;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #162c49; }
+
+    /* Half-page printable graphic card */
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      padding: 22px 24px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .header {
+      text-align: center;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 20px;
+      letter-spacing: 0.4px;
+      color: #1e293b;
+      font-weight: 800;
+    }
+    .header p {
+      font-size: 13.5px;
+      color: #334155;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .card {
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1.5px solid #cbd5e1;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .card-header {
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+    .card-body {
+      padding: 8px 14px 10px;
+      font-size: 13.5px;
+      line-height: 1.48;
+    }
+    .row { display: flex; align-items: baseline; }
+    .row::before { content: "•"; margin-right: 8px; font-weight: bold; }
+    .row.half-hour { padding-left: 18px; }
+    .row.half-hour::before { content: "◦"; margin-right: 8px; }
+    .time { font-weight: 700; margin-right: 4px; }
+    .empty { color: #64748b; font-style: italic; font-size: 12.5px; }
+
+    /* Section colors matching your chart */
+    .endowments { border-color: #1e3a5f; }
+    .endowments .card-header { background: #1e3a5f; }
+    .endowments .card-body { background: #f1f5f9; }
+
+    .sealings { border-color: #6b4c6e; }
+    .sealings .card-header { background: #6b4c6e; }
+    .sealings .card-body { background: #f8f4f8; }
+
+    .initiatory { border-color: #3b7a78; }
+    .initiatory .card-header { background: #3b7a78; }
+    .initiatory .card-body { background: #f0f7f7; }
+
+    .baptisms { border-color: #5b8c5a; }
+    .baptisms .card-header { background: #5b8c5a; }
+    .baptisms .card-body { background: #f2f7f2; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .controls { display: none; }
+      .sheet { box-shadow: none; max-width: 100%; width: 5.2in; padding: 0.15in; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="controls">
+    <div class="drop-zone" id="dropZone">
+      <p>Drop your weekly Temple Schedule PDF here</p>
+      <span>or click to select the PDF file from your computer</span>
+      <input type="file" id="fileInput" accept="application/pdf" hidden />
+    </div>
+    <div class="btn-row">
+      <button onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="header">
+      <h1>FARMINGTON NEW MEXICO TEMPLE</h1>
+      <p id="scheduleDate">Daily Schedule of Ordinances • Drop PDF Above to Load</p>
+    </div>
+
+    <div class="card endowments">
+      <div class="card-header">ENDOWMENTS</div>
+      <div class="card-body" id="endowmentsList"><div class="empty">Waiting for PDF...</div></div>
+    </div>
+
+    <div class="card sealings">
+      <div class="card-header">SEALINGS</div>
+      <div class="card-body" id="sealingsList"><div class="empty">Waiting for PDF...</div></div>
+    </div>
+
+    <div class="card initiatory">
+      <div class="card-header">INITIATORY</div>
+      <div class="card-body" id="initiatoryList"><div class="empty">Waiting for PDF...</div></div>
+    </div>
+
+    <div class="card baptisms">
+      <div class="card-header">BAPTISMS</div>
+      <div class="card-body" id="baptismsList"><div class="empty">Waiting for PDF...</div></div>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) processPDF(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) processPDF(e.target.files[0]);
+    });
+
+    function timeToMinutes(tStr) {
+      const m = tStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      if (!m) return 9999;
+      let h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      const mer = m[3].toUpperCase();
+      if (mer === "PM" && h !== 12) h += 12;
+      if (mer === "AM" && h === 12) h = 0;
+      return h * 60 + min;
+    }
+
+    async function processPDF(file) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      let fullText = "";
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += content.items.map(item => item.str).join(" ") + "\n";
+      }
+
+      parseSchedule(fullText);
+    }
+
+    function parseSchedule(text) {
+      // Extract Date (e.g., Saturday, December 12, 2026)
+      const dateMatch = text.match(/(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}/i);
+      document.getElementById("scheduleDate").textContent =
+        "Daily Schedule of Ordinances • " + (dateMatch ? dateMatch[0] : "Weekly Summary");
+
+      // Split into session blocks starting at timestamps like 8:00 AM
+      const blocks = text.split(/(?=\b\d{1,2}:\d{2}\s*(?:AM|PM)\b)/i);
+
+      const endowments = [];
+      const sealings = [];
+      const initiatoryMap = new Map();
+      const baptisms = [];
+
+      for (const block of blocks) {
+        const timeMatch = block.match(/^(\d{1,2}:\d{2}\s*(?:AM|PM))/i);
+        if (!timeMatch) continue;
+        const time = timeMatch[1].toUpperCase().replace(/\s+/, " ");
+        const mins = timeToMinutes(time);
+        if (mins > 11 * 60 + 30) continue; // Cutoff after 11:30 AM
+
+        const isHalfHour = /:30\s*(?:AM|PM)/i.test(time);
+
+        if (/Endowment/i.test(block)) {
+          const totalMatch = block.match(/(\d+)\s+(?:Patrons|Total)/i) || block.match(/Endowment[^\d]*(\d+)/i);
+          const fConf = (block.match(/(\d+)\s*(?:conf\.?|confirmed)?\s*F\b/i) || [])[1] || "0";
+          const fUnconf = (block.match(/(\d+)\s*unconf\.?\s*F\b/i) || [])[1] || "0";
+          const mConf = (block.match(/(\d+)\s*(?:conf\.?|confirmed)?\s*M\b/i) || [])[1] || "0";
+          const mUnconf = (block.match(/(\d+)\s*unconf\.?\s*M\b/i) || [])[1] || "0";
+
+          const fTotal = parseInt(fConf, 10) + parseInt(fUnconf, 10);
+          const mTotal = parseInt(mConf, 10) + parseInt(mUnconf, 10);
+          const total = totalMatch ? totalMatch[1] : (fTotal + mTotal);
+
+          // Check for living endowment count
+          let liveNote = "";
+          const liveMatch = block.match(/Living[^)]*?(\d+)\s*(?:conf\.?\s*)?(M|F)/i);
+          if (liveMatch) {
+            liveNote = ` (${liveMatch[1]} ${liveMatch[2].toUpperCase()} live)`;
+          }
+
+          endowments.push({
+            mins,
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${liveNote}`
+          });
+        } else if (/Sealing/i.test(block)) {
+          const totalMatch = block.match(/(\d+)\s+(?:Patrons|Total)/i) || block.match(/Sealing[^\d]*(\d+)/i);
+          const fMatch = block.match(/(\d+)\s*F\b/i);
+          const mMatch = block.match(/(\d+)\s*M\b/i);
+          const fVal = fMatch ? fMatch[1] : "0";
+          const mVal = mMatch ? mMatch[1] : "0";
+          const total = totalMatch ? totalMatch[1] : (parseInt(fVal, 10) + parseInt(mVal, 10));
+
+          sealings.push({
+            mins,
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> (${fVal} F | ${mVal} M)`
+          });
+        } else if (/Initiatory/i.test(block)) {
+          const isFemale = /Initiatory\s*\(F\)/i.test(block) || /\bF\b/.test(block.slice(0, 60));
+          const countMatch = block.match(/(\d+)\s*(?:conf\.?|confirmed|Patrons|Total)/i);
+          const count = countMatch ? parseInt(countMatch[1], 10) : 1;
+
+          if (!initiatoryMap.has(time)) {
+            initiatoryMap.set(time, { mins, isHalfHour, M: 0, F: 0 });
+          }
+          const entry = initiatoryMap.get(time);
+          if (isFemale) entry.F += count;
+          else entry.M += count;
+        } else if (/Baptism/i.test(block)) {
+          const totalMatch = block.match(/(\d+)\s+(?:Patrons|Total)/i) || block.match(/Baptism[^\d]*(\d+)/i);
+          const total = totalMatch ? totalMatch[1] : "1";
+          baptisms.push({
+            mins,
+            isHalfHour,
+            html: `<span class="time">${time}</span> — <strong>${total}</strong>`
+          });
+        }
+      }
+
+      renderList("endowmentsList", endowments.sort((a, b) => a.mins - b.mins));
+      renderList("sealingsList", sealings.sort((a, b) => a.mins - b.mins));
+
+      const initiatoryRows = Array.from(initiatoryMap.entries())
+        .sort((a, b) => a[1].mins - b[1].mins)
+        .map(([time, data]) => {
+          const parts = [];
+          if (data.M > 0) parts.push(`${data.M} M`);
+          if (data.F > 0) parts.push(`${data.F} F`);
+          return {
+            isHalfHour: data.isHalfHour,
+            html: `<span class="time">${time}</span> — <strong>${parts.join(" • ")}</strong>`
+          };
+        });
+      renderList("initiatoryList", initiatoryRows);
+      renderList("baptismsList", baptisms.sort((a, b) => a.mins - b.mins));
+    }
+
+    function renderList(elementId, items) {
+      const el = document.getElementById(elementId);
+      if (!items.length) {
+        el.innerHTML = `<div class="empty">None scheduled before 11:30 AM</div>`;
+        return;
+      }
+      el.innerHTML = items
+        .map(item => `<div class="row ${item.isHalfHour ? "half-hour" : ""}">${item.html}</div>`)
+        .join("");
+    }
+  </script>
+</body>
+</html>
