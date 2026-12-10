@@ -36,12 +36,20 @@
     }
     .drop-zone p { font-size: 15px; color: #334155; font-weight: 500; }
     .drop-zone span { font-size: 13px; color: #64748b; display: block; margin-top: 4px; }
-    .btn-row { margin-top: 12px; display: flex; gap: 10px; justify-content: center; }
+    .btn-row {
+      margin-top: 12px;
+      display: none;
+      gap: 10px;
+      justify-content: center;
+    }
+    .btn-row.visible {
+      display: flex;
+    }
     button {
       background: #1e3a5f;
       color: #fff;
       border: none;
-      padding: 9px 18px;
+      padding: 10px 20px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 600;
@@ -120,8 +128,12 @@
     .baptisms .card-body { background: #f2f7f2; }
 
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       body { background: #fff; padding: 0; }
-      .controls { display: none; }
+      .controls { display: none !important; }
       .sheet { box-shadow: none; max-width: 100%; width: 5.2in; padding: 0.15in; }
     }
   </style>
@@ -134,8 +146,8 @@
       <span>or click to select the PDF file from your computer</span>
       <input type="file" id="fileInput" accept="application/pdf" hidden />
     </div>
-    <div class="btn-row">
-      <button onclick="window.print()">Print / Save PDF</button>
+    <div class="btn-row" id="btnRow">
+      <button id="printBtn" type="button">Print Schedule</button>
     </div>
   </div>
 
@@ -172,6 +184,8 @@
 
     const dropZone = document.getElementById("dropZone");
     const fileInput = document.getElementById("fileInput");
+    const btnRow = document.getElementById("btnRow");
+    const printBtn = document.getElementById("printBtn");
 
     dropZone.addEventListener("click", () => fileInput.click());
     dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
@@ -184,6 +198,25 @@
     fileInput.addEventListener("change", (e) => {
       if (e.target.files[0]) processPDF(e.target.files[0]);
     });
+
+    printBtn.addEventListener("click", () => {
+      window.print();
+    });
+
+    // Wipe generated schedule and file reference immediately after printing
+    window.addEventListener("afterprint", () => {
+      resetPage();
+    });
+
+    function resetPage() {
+      fileInput.value = "";
+      btnRow.classList.remove("visible");
+      document.getElementById("scheduleDate").textContent =
+        "Daily Schedule of Ordinances • Drop PDF Above to Load";
+      ["endowmentsList", "sealingsList", "initiatoryList", "baptismsList"].forEach((id) => {
+        document.getElementById(id).innerHTML = `<div class="empty">Waiting for PDF...</div>`;
+      });
+    }
 
     function timeToMinutes(tStr) {
       const m = tStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
@@ -208,6 +241,7 @@
       }
 
       parseSchedule(fullText);
+      btnRow.classList.add("visible");
     }
 
     function parseSchedule(text) {
