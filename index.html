@@ -72,6 +72,20 @@
       padding-bottom: 12px;
       margin-bottom: 4px;
     }
+    .back-sheet {
+      display: none;
+      width: 100%;
+      max-width: 520px;
+      margin-top: 18px;
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .back-sheet.loaded { display: block; }
+    .back-label { font-size: 12px; color: #64748b; margin-bottom: 8px; }
+    .back-sheet img { max-width: 100%; max-height: 640px; }
     .site-url {
       text-align: right;
       font-size: 9px;
@@ -168,6 +182,24 @@
         box-shadow: none;
         overflow: hidden;
       }
+      /* Worker chart on the left half: the back once folded. */
+      .back-sheet.loaded {
+        display: flex;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 5.5in;
+        height: 8.5in;
+        max-width: none;
+        margin: 0;
+        padding: 0.35in;
+        border-radius: 0;
+        box-shadow: none;
+        align-items: center;
+        justify-content: center;
+      }
+      .back-label { display: none; }
+      .back-sheet img { max-width: 4.8in; max-height: 7.8in; width: auto; height: auto; }
       .sheet-inner {
         width: var(--print-inner-width, 4.8in);
         transform-origin: top left;
@@ -181,8 +213,8 @@
   <div class="controls">
     <div class="drop-zone" id="dropZone">
       <p>Drop your weekly Temple Schedule PDF here</p>
-      <span>or click to select the PDF file from your computer</span>
-      <input type="file" id="fileInput" accept="application/pdf" hidden />
+      <span>You can also drop the worker assignment chart PDF to print on the back of the card.<br>Click to pick one or both files from your computer.</span>
+      <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
     <div class="btn-row" id="btnRow">
       <button id="printBtn" type="button">Print Schedule</button>
@@ -219,6 +251,11 @@
    </div>
   </div>
 
+  <div class="back-sheet" id="backSheet">
+    <div class="back-label">Back of card</div>
+    <img id="backImg" alt="Worker assignment chart" />
+  </div>
+
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -234,11 +271,13 @@
     dropZone.addEventListener("drop", (e) => {
       e.preventDefault();
       dropZone.classList.remove("dragover");
-      if (e.dataTransfer.files[0]) processPDF(e.dataTransfer.files[0]);
+      handleFiles(e.dataTransfer.files);
     });
-    fileInput.addEventListener("change", (e) => {
-      if (e.target.files[0]) processPDF(e.target.files[0]);
-    });
+    fileInput.addEventListener("change", (e) => handleFiles(e.target.files));
+
+    async function handleFiles(files) {
+      for (const f of Array.from(files || [])) await processPDF(f);
+    }
 
     // Before printing, scale the content to fill the 5.5in x 8.5in card
     // (minus 0.35in padding on each side: 4.8in x 7.8in of room).
@@ -269,6 +308,8 @@
     function resetPage() {
       fileInput.value = "";
       btnRow.classList.remove("visible");
+      document.getElementById("backImg").removeAttribute("src");
+      document.getElementById("backSheet").classList.remove("loaded");
       document.getElementById("scheduleDate").textContent =
         "Daily Schedule of Ordinances • Drop PDF Above to Load";
       ["endowmentsList", "sealingsList", "initiatoryList", "baptismsList"].forEach((id) => {
@@ -298,8 +339,59 @@
         fullText += content.items.map(item => item.str).join(" ") + "\n";
       }
 
-      parseSchedule(fullText);
+      if (/Daily Schedule of Ordinances/i.test(fullText)) {
+        parseSchedule(fullText);
+      } else {
+        // Any other PDF (the worker assignment chart) goes on the back.
+        await renderBackPage(pdf);
+      }
       btnRow.classList.add("visible");
+    }
+
+    // Draws page 1 of the PDF, trims the white margins, turns it 90 degrees
+    // clockwise and shows it on the back half of the folded card.
+    async function renderBackPage(pdf) {
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({ scale: 3 });
+      const src = document.createElement("canvas");
+      src.width = viewport.width;
+      src.height = viewport.height;
+      const sctx = src.getContext("2d");
+      sctx.fillStyle = "#ffffff";
+      sctx.fillRect(0, 0, src.width, src.height);
+      await page.render({ canvasContext: sctx, viewport }).promise;
+
+      // Find the area that has ink, ignoring the small print in the footer.
+      const data = sctx.getImageData(0, 0, src.width, src.height).data;
+      let minX = src.width, minY = src.height, maxX = 0, maxY = 0;
+      const footerTop = Math.floor(src.height * 0.9);
+      for (let y = 0; y < footerTop; y++) {
+        for (let x = 0; x < src.width; x++) {
+          const i = (y * src.width + x) * 4;
+          if (data[i] < 235 || data[i + 1] < 235 || data[i + 2] < 235) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX <= minX || maxY <= minY) { minX = 0; minY = 0; maxX = src.width - 1; maxY = src.height - 1; }
+      const pad = 12;
+      minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+      maxX = Math.min(src.width - 1, maxX + pad); maxY = Math.min(src.height - 1, maxY + pad);
+      const cw = maxX - minX + 1, ch = maxY - minY + 1;
+
+      const out = document.createElement("canvas");
+      out.width = ch;
+      out.height = cw;
+      const octx = out.getContext("2d");
+      octx.translate(ch, 0);
+      octx.rotate(Math.PI / 2);
+      octx.drawImage(src, minX, minY, cw, ch, 0, 0, cw, ch);
+
+      document.getElementById("backImg").src = out.toDataURL("image/png");
+      document.getElementById("backSheet").classList.add("loaded");
     }
 
     function parseSchedule(text) {
