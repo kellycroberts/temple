@@ -317,6 +317,9 @@
         display: block !important;
         position: absolute; top: 8.5in; left: 0; width: 11in; height: 8.5in;
         max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none;
+        /* Turned upside down on purpose: printers flip a landscape sheet on its
+           long edge by default, which would otherwise print the inside upside down. */
+        transform: rotate(180deg);
       }
       .inside-top, .howto { display: none !important; }
       .inside-spread { flex-wrap: nowrap; gap: 0; }
@@ -433,7 +436,7 @@
     </div>
     <div class="inside-top">
       <div class="back-label">Inside of card</div>
-      <label class="inside-toggle"><input type="checkbox" id="printInside" /> Print inside notes (double-sided)</label>
+      <label class="inside-toggle"><input type="checkbox" id="printInside" checked /> Print inside notes (double-sided)</label>
     </div>
     <div class="inside-spread">
       <div class="in-panel" id="insideLeft">
@@ -966,6 +969,7 @@
       insideSheet.querySelectorAll("input, textarea").forEach((f) => {
         if (f.type === "checkbox") f.checked = false; else f.value = "";
       });
+      printInside.checked = true; // double-sided is the default
       document.getElementById("shiftSel").selectedIndex = 0;
       document.getElementById("notesDate").textContent = "Date ________";
       subsByGender.clear();
