@@ -315,10 +315,9 @@
       .preview3d { display: none !important; }
       .help-modal { display: none !important; }
       /* Half-letter card: landscape letter paper with no page margins.
-         The card fills exactly the right half (5.5in wide x 8.5in tall),
-         which is the front once the sheet is folded in half,
-         so folding the sheet in half gives a card that fits perfectly.
-         The script below scales the content to fill the card. */
+         Right half (5.5in x 8.5in) = the front once folded: the worker chart.
+         Left half = the back once folded: the schedule of ordinances.
+         The script below scales the schedule to fill its half. */
       @page { size: letter landscape; margin: 0; }
       /* Page 1 is the outside of the card. Page 2 (only when "Print inside notes"
          is checked) is the inside, printed on the back of the same sheet. */
@@ -339,10 +338,11 @@
       .notes-area { min-height: 0; overflow: hidden; }
       .notes-area:focus, .line-input:focus { background-color: transparent; }
       .in-when select { border-bottom: none; }
+      /* Schedule of ordinances on the left half: the back once folded. */
       .sheet {
         position: absolute;
         top: 0;
-        left: 5.5in;
+        left: 0;
         width: 5.5in;
         height: 8.5in;
         max-width: none;
@@ -351,12 +351,12 @@
         box-shadow: none;
         overflow: hidden;
       }
-      /* Worker chart on the left half: the back once folded. */
+      /* Worker chart on the right half: the front once folded. */
       .back-sheet.loaded {
         display: flex;
         position: absolute;
         top: 0;
-        left: 0;
+        left: 5.5in;
         width: 5.5in;
         height: 8.5in;
         max-width: none;
@@ -390,7 +390,7 @@
         <div class="drop-title">Drop Box</div>
         <p class="drop-what">Drag your <strong>Temple Schedule PDF</strong> and your <strong>Shift Schedule PDF</strong> here.</p>
         <span class="drop-pick">Or click here to choose files</span>
-        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the back.</span>
+        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the front.</span>
       </div>
       <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
@@ -451,7 +451,7 @@
   </div>
 
   <div class="back-sheet" id="backSheet">
-    <div class="back-label">Back of card</div>
+    <div class="back-label">Front of card</div>
     <img id="backImg" alt="Worker assignment chart" />
   </div>
 
@@ -534,11 +534,11 @@
       <div class="p3-fit" id="p3Fit">
         <div class="p3-card" id="p3Card">
           <div class="p3-panel p3-front-panel">
-            <div class="p3-face"><div class="p3-content" id="p3Front"></div></div>
+            <div class="p3-face"><div class="p3-backimg" id="p3Back"></div></div>
             <div class="p3-face p3-paper" id="p3InsideL"></div>
           </div>
           <div class="p3-panel p3-back-panel" id="p3BackPanel">
-            <div class="p3-face"><div class="p3-backimg" id="p3Back"></div></div>
+            <div class="p3-face"><div class="p3-content" id="p3Front"></div></div>
             <div class="p3-face p3-paper" id="p3InsideR"></div>
           </div>
           <div class="p3-shadow"></div>
@@ -618,7 +618,7 @@
     };
 
     function p3Build() {
-      // Front: a copy of the schedule, scaled to fill the card like the print does.
+      // Schedule of ordinances (shown on the BACK of the card): a copy, scaled like the print.
       const clone = innerEl.cloneNode(true);
       clone.removeAttribute("id");
       clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
@@ -634,11 +634,11 @@
       clone.style.width = (roomW / scale) + "px";
       p3.front.style.transform = `scale(${scale})`;
 
-      // Back: the worker chart, if one was dropped in.
+      // Worker chart (shown on the FRONT of the card), if one was dropped in.
       const src = document.getElementById("backImg").getAttribute("src");
       p3.back.innerHTML = src
         ? `<img src="${src}" alt="Worker assignment chart" />`
-        : "No worker chart loaded.<br>Drop the worker assignment PDF to see the back of the card.";
+        : "No worker chart loaded.<br>Drop the worker assignment PDF to see the front of the card.";
 
       // Inside: copies of the two notes pages, with what has been typed so far.
       // Seen from behind, the back of the front panel is the inside-left page.
