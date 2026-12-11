@@ -22,20 +22,36 @@
       margin-bottom: 18px;
       text-align: center;
     }
+    /* Drop box: big and obvious, with a picture of a page going into a tray. */
     .drop-zone {
-      border: 2px dashed #64748b;
-      border-radius: 12px;
-      background: #ffffff;
-      padding: 22px;
+      border: 3px dashed #1e3a5f;
+      border-radius: 16px;
+      background: #eef4fb;
+      padding: 26px 22px 24px;
       cursor: pointer;
       transition: border-color 0.2s, background 0.2s;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
     }
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: #1e3a5f;
-      background: #f8fafc;
+    .drop-zone:hover { background: #e2ecf7; }
+    .drop-zone.dragover { background: #d4e4f5; border-style: solid; border-color: #026996; }
+    .drop-zone:focus-visible { outline: 3px solid #026996; outline-offset: 3px; }
+    .drop-icon { width: 92px; height: 92px; color: #1e3a5f; }
+    .drop-title { font-size: 24px; font-weight: 800; color: #0f172a; }
+    .drop-zone p.drop-what { font-size: 17px; color: #1e293b; font-weight: 500; line-height: 1.45; }
+    .drop-pick {
+      margin-top: 6px; display: inline-block; background: #1e3a5f; color: #ffffff;
+      font-size: 17px; font-weight: 700; padding: 11px 22px; border-radius: 10px;
     }
-    .drop-zone p { font-size: 15px; color: #334155; font-weight: 500; }
-    .drop-zone span { font-size: 13px; color: #64748b; display: block; margin-top: 4px; }
+    .drop-note { font-size: 14px; color: #475569; line-height: 1.4; }
+    .loaded-list { list-style: none; margin-top: 12px; text-align: left; display: inline-block; font-size: 16px; color: #14532d; font-weight: 600; }
+    .loaded-list li { padding: 2px 0; }
+    .loaded-list li::before { content: "✓ "; font-weight: 800; }
+
+    /* Steps above the notes, in large type. */
+    .howto { background: #fffbeb; border: 2px solid #f59e0b; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; color: #1f2937; }
+    .howto h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; color: #0f172a; }
+    .howto ol { padding-left: 24px; font-size: 17px; line-height: 1.5; }
+    .howto li { margin-bottom: 4px; }
     .btn-row {
       margin-top: 12px;
       display: none;
@@ -49,9 +65,9 @@
       background: #1e3a5f;
       color: #fff;
       border: none;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-size: 14px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      font-size: 16px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -295,7 +311,7 @@
         position: absolute; top: 8.5in; left: 0; width: 11in; height: 8.5in;
         max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none;
       }
-      .inside-top { display: none !important; }
+      .inside-top, .howto { display: none !important; }
       .inside-spread { flex-wrap: nowrap; gap: 0; }
       .in-panel { width: 5.5in; height: 8.5in; padding: 40px; }
       .notes-area { min-height: 0; overflow: hidden; }
@@ -342,11 +358,19 @@
 <body>
 
   <div class="controls">
-    <div class="drop-zone" id="dropZone">
-      <p>Drop your weekly Temple Schedule PDF here</p>
-      <span>You can also drop the worker assignment chart PDFs (men's and women's). The last one dropped prints on the back of the card, and anyone subbing is listed in the notes.<br>Click to pick files from your computer. Type notes for the inside of the card in the Inside of card section.</span>
+    <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Drop box: drag your PDFs here, or click to choose them">
+      <svg class="drop-icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6h18l10 10v18"/><path d="M38 6v10h10"/><path d="M20 6v28"/>
+        <path d="M34 22v18"/><path d="M27 33l7 7 7-7"/>
+        <path d="M6 42h14l4 8h20l4-8h10v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/>
+      </svg>
+      <div class="drop-title">Drop Box</div>
+      <p class="drop-what">Drag your <strong>Temple Schedule PDF</strong> and your <strong>Shift Schedule PDF</strong> here</p>
+      <span class="drop-pick">Or click here to choose files</span>
+      <span class="drop-note">You can drop both the men's and women's Shift Schedules. The last one dropped prints on the back of the card.</span>
       <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
+    <ul class="loaded-list" id="loadedList" aria-live="polite"></ul>
     <div class="btn-row" id="btnRow">
       <button id="previewBtn" type="button">3D Preview</button>
       <button id="printBtn" type="button">Print Schedule</button>
@@ -357,7 +381,7 @@
    <div class="sheet-inner" id="sheetInner">
     <div class="header">
       <h1>FARMINGTON NEW MEXICO TEMPLE</h1>
-      <p id="scheduleDate">Daily Schedule of Ordinances • Drop PDF Above to Load</p>
+      <p id="scheduleDate">Daily Schedule of Ordinances • Drop PDFs in the Drop Box</p>
     </div>
     <div class="site-url">temple.kellycroberts.net</div>
 
@@ -390,8 +414,16 @@
 
   <!-- Inside of the card: prints on the back of the sheet -->
   <div class="inside-sheet" id="insideSheet">
+    <div class="howto">
+      <h2>How to make today's card</h2>
+      <ol>
+        <li>Fill in your shift notes below, as needed.</li>
+        <li>Drag and drop your Temple Schedule PDF and your Shift Schedule PDF into the Drop Box.</li>
+        <li>Click <strong>Print Schedule</strong>.</li>
+      </ol>
+    </div>
     <div class="inside-top">
-      <div class="back-label">Inside of card — type your notes here, then print</div>
+      <div class="back-label">Inside of card</div>
       <label class="inside-toggle"><input type="checkbox" id="printInside" /> Print inside notes (double-sided)</label>
     </div>
     <div class="inside-spread">
@@ -481,6 +513,17 @@
     const printBtn = document.getElementById("printBtn");
 
     dropZone.addEventListener("click", () => fileInput.click());
+    dropZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); }
+    });
+    // Shows which files have been loaded, so it is clear each one went in.
+    function markLoaded(label) {
+      const list = document.getElementById("loadedList");
+      if ([...list.children].some((li) => li.textContent === label)) return;
+      const li = document.createElement("li");
+      li.textContent = label;
+      list.appendChild(li);
+    }
     dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
     dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
     dropZone.addEventListener("drop", (e) => {
@@ -851,6 +894,7 @@
     });
 
     function resetPage() {
+      document.getElementById("loadedList").innerHTML = "";
       if (p3.box.classList.contains("open")) p3Close();
       clearInside();
       fileInput.value = "";
@@ -858,7 +902,7 @@
       document.getElementById("backImg").removeAttribute("src");
       document.getElementById("backSheet").classList.remove("loaded");
       document.getElementById("scheduleDate").textContent =
-        "Daily Schedule of Ordinances • Drop PDF Above to Load";
+        "Daily Schedule of Ordinances • Drop PDFs in the Drop Box";
       ["endowmentsList", "sealingsList", "initiatoryList", "baptismsList"].forEach((id) => {
         document.getElementById(id).innerHTML = `<div class="empty">Waiting for PDF...</div>`;
       });
@@ -888,9 +932,12 @@
 
       if (/Daily Schedule of Ordinances/i.test(fullText)) {
         parseSchedule(fullText);
+        markLoaded("Temple Schedule loaded");
       } else {
         // Any other PDF (the worker assignment chart) goes on the back.
         await renderBackPage(pdf);
+        markLoaded(/female/i.test(fullText.replace(/\s+/g, "")) ? "Women's Shift Schedule loaded"
+          : /male/i.test(fullText.replace(/\s+/g, "")) ? "Men's Shift Schedule loaded" : "Shift Schedule loaded");
       }
       btnRow.classList.add("visible");
     }
