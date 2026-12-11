@@ -25,24 +25,25 @@
     /* Drop box: big and obvious, with a picture of a page going into a tray. */
     .drop-zone {
       border: 3px dashed #1e3a5f;
-      border-radius: 16px;
+      border-radius: 12px;
       background: #eef4fb;
-      padding: 14px 20px 14px;
+      padding: 14px 18px;
       cursor: pointer;
       transition: border-color 0.2s, background 0.2s;
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      display: flex; flex-direction: row; align-items: center; gap: 16px; text-align: left;
     }
     .drop-zone:hover { background: #e2ecf7; }
     .drop-zone.dragover { background: #d4e4f5; border-style: solid; border-color: #026996; }
     .drop-zone:focus-visible { outline: 3px solid #026996; outline-offset: 3px; }
-    .drop-icon { width: 60px; height: 60px; color: #1e3a5f; }
-    .drop-title { font-size: 21px; font-weight: 800; color: #0f172a; line-height: 1.2; }
-    .drop-zone p.drop-what { font-size: 17px; color: #1e293b; font-weight: 500; line-height: 1.45; }
+    .drop-icon { width: 64px; height: 64px; color: #1e3a5f; flex-shrink: 0; }
+    .drop-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .drop-title { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .drop-zone p.drop-what { font-size: 16px; color: #1e293b; font-weight: 500; line-height: 1.4; }
     .drop-pick {
-      margin-top: 4px; display: inline-block; background: #1e3a5f; color: #ffffff;
-      font-size: 16px; font-weight: 700; padding: 8px 18px; border-radius: 10px;
+      margin-top: 2px; display: inline-block; background: #1e3a5f; color: #ffffff;
+      font-size: 15px; font-weight: 700; padding: 7px 16px; border-radius: 9px;
     }
-    .drop-note { font-size: 13.5px; color: #475569; line-height: 1.35; }
+    .drop-note { font-size: 13px; color: #475569; line-height: 1.35; }
     .loaded-list { list-style: none; margin-top: 12px; text-align: left; display: inline-block; font-size: 16px; color: #14532d; font-weight: 600; }
     .loaded-list li { padding: 2px 0; }
     .loaded-list li::before { content: "✓ "; font-weight: 800; }
@@ -243,7 +244,7 @@
       }
       .inside-sheet { grid-column: 1; grid-row: 1 / span 3; margin-top: 0; max-width: 560px; }
       .controls, .sheet, .back-sheet { grid-column: 2; }
-      .controls { max-width: 540px; }
+      .controls { max-width: 540px; margin-top: 16px; } /* lines up with the instructions box */
     }
 
     /* ---------- 3D card preview ---------- */
@@ -368,10 +369,12 @@
         <path d="M34 22v18"/><path d="M27 33l7 7 7-7"/>
         <path d="M6 42h14l4 8h20l4-8h10v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/>
       </svg>
-      <div class="drop-title">Drop Box</div>
-      <p class="drop-what">Drag your <strong>Temple Schedule PDF</strong> and your <strong>Shift Schedule PDF</strong> here</p>
-      <span class="drop-pick">Or click here to choose files</span>
-      <span class="drop-note">You can drop both the men's and women's Shift Schedules. The last one dropped prints on the back of the card.</span>
+      <div class="drop-text">
+        <div class="drop-title">Drop Box</div>
+        <p class="drop-what">Drag your <strong>Temple Schedule PDF</strong> and your <strong>Shift Schedule PDF</strong> here.</p>
+        <span class="drop-pick">Or click here to choose files</span>
+        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the back.</span>
+      </div>
       <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
     <ul class="loaded-list" id="loadedList" aria-live="polite"></ul>
