@@ -375,7 +375,7 @@
         <div class="drop-title">Drop Box</div>
         <p class="drop-what">Drag your <strong>Temple Schedule PDF</strong> and your <strong>Shift Schedule PDF</strong> here.</p>
         <span class="drop-pick">Or click here to choose files</span>
-        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the back.</span>
+        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the back. Drop the Presidency Schedule PDF once; this computer remembers it.</span>
       </div>
       <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
@@ -446,7 +446,7 @@
         </div>
         <div class="meeting">
           <div class="meeting-title">PREPARATION MEETING</div>
-          <label>Presiding <input class="line-input" /></label>
+          <label>Presiding <input class="line-input" id="presiding" /></label>
           <label>Conducting <input class="line-input" /></label>
           <label>Opening Hymn <input class="line-input" /></label>
           <label>Opening Prayer <input class="line-input" /></label>
@@ -861,6 +861,60 @@
     }
     renderSubs(true);
 
+
+    // ---------- Presiding, from the Presidency Schedule PDF ----------
+    // The Presidency Schedule PDF is read in this browser and saved on this
+    // computer only (browser storage). It is never uploaded or put on the site.
+    // Dropping a newer one (a change, or next year) adds to or replaces dates.
+    const PRES_KEY = "presidencySchedule";
+    let scheduleISO = null; // date of the Temple Schedule that is loaded
+    const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+
+    function isoFromLong(str) {
+      const m = str.match(/([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})/);
+      if (!m) return null;
+      const mo = MONTHS.indexOf(m[1].toLowerCase());
+      if (mo < 0) return null;
+      return `${m[3]}-${String(mo + 1).padStart(2, "0")}-${String(m[2]).padStart(2, "0")}`;
+    }
+
+    function loadPresidency() {
+      try { return JSON.parse(localStorage.getItem(PRES_KEY) || "{}"); } catch { return {}; }
+    }
+
+    function savePresidency(text) {
+      const re = /(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+([A-Za-z]+\s+\d{1,2},\s+\d{4})\s+(Closed|[A-Z][A-Za-z'\-]+(?:\s*\/\s*[A-Z][A-Za-z'\-]+)*)/g;
+      const saved = loadPresidency();
+      let m, count = 0;
+      while ((m = re.exec(text)) !== null) {
+        const iso = isoFromLong(m[1]);
+        if (!iso) continue;
+        saved[iso] = m[2].replace(/\s*\/\s*/g, "/");
+        count++;
+      }
+      if (!count) { markLoaded("Presidency Schedule: no dates found in that PDF"); return; }
+      try { localStorage.setItem(PRES_KEY, JSON.stringify(saved)); } catch {}
+      showPresidencyStatus();
+      fillPresiding();
+    }
+
+    function showPresidencyStatus() {
+      const n = Object.keys(loadPresidency()).length;
+      if (n) markLoaded("Presidency Schedule saved on this computer");
+    }
+
+    // Fills Presiding for the loaded Temple Schedule's date, unless someone typed a name.
+    function fillPresiding() {
+      const box = document.getElementById("presiding");
+      if (!scheduleISO || (box.value.trim() && !box.dataset.auto)) return;
+      const who = loadPresidency()[scheduleISO];
+      if (!who || /^closed$/i.test(who)) return;
+      box.value = who;
+      box.dataset.auto = "1";
+    }
+    document.getElementById("presiding").addEventListener("input", (e) => { delete e.target.dataset.auto; });
+    showPresidencyStatus();
+
     // ---------- Inside notes ----------
     const insideSheet = document.getElementById("insideSheet");
     const printInside = document.getElementById("printInside");
@@ -900,6 +954,8 @@
 
     function resetPage() {
       document.getElementById("loadedList").innerHTML = "";
+      scheduleISO = null;
+      showPresidencyStatus();
       if (p3.box.classList.contains("open")) p3Close();
       clearInside();
       fileInput.value = "";
@@ -935,6 +991,10 @@
         fullText += content.items.map(item => item.str).join(" ") + "\n";
       }
 
+      if (/Presidency\s*Schedule/i.test(fullText) && !/Daily Schedule of Ordinances/i.test(fullText)) {
+        savePresidency(fullText);
+        return;
+      }
       if (/Daily Schedule of Ordinances/i.test(fullText)) {
         parseSchedule(fullText);
         markLoaded("Temple Schedule loaded");
@@ -1023,6 +1083,8 @@
     function parseSchedule(text) {
       // Extract Date (e.g., Saturday, December 12, 2026)
       const dateMatch = text.match(/(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}/i);
+      scheduleISO = dateMatch ? isoFromLong(dateMatch[0]) : null;
+      fillPresiding();
       document.getElementById("scheduleDate").textContent =
         "Daily Schedule of Ordinances • " + (dateMatch ? dateMatch[0] : "Weekly Summary");
       document.getElementById("notesDate").textContent = dateMatch ? shortDate(dateMatch[0]) : "Date ________";
