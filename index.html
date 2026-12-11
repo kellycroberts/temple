@@ -181,7 +181,7 @@
       background-attachment: local;
     }
     .notes-area:focus, .line-input:focus { background-color: #f8fafc; }
-    .meeting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-bottom: 8px; }
+    .meeting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-bottom: 6px; border: 1.5px solid #94a3b8; border-radius: 8px; padding: 8px 12px 10px; }
     .meeting label { display: flex; align-items: flex-end; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; color: #475569; white-space: nowrap; text-transform: uppercase; }
     .meeting .wide, .meeting-title { grid-column: 1 / -1; }
     .meeting-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; color: #1e3a5f; }
@@ -411,11 +411,9 @@
         <div class="in-box needs">
           <div class="in-box-head">PATRON NEEDS</div>
           <div class="in-box-body needs-grid">
-            <label><input type="checkbox" /> Wheelchair / mobility</label>
-            <label><input type="checkbox" /> Language: <input class="line-input" aria-label="Language" /></label>
+            <label><input type="checkbox" /> Assistant needed</label>
             <label><input type="checkbox" /> First-time patron</label>
-            <label><input type="checkbox" /> Hearing / vision help</label>
-            <label><input type="checkbox" /> Clothing rental</label>
+            <label><input type="checkbox" /> Language: <input class="line-input" aria-label="Language" /></label>
             <label><input type="checkbox" /> Other: <input class="line-input" aria-label="Other need" /></label>
           </div>
         </div>
