@@ -1,0 +1,46 @@
+# Publishes the presiding lookup (worker/) to Kelly's personal Cloudflare account.
+# Needs three repo secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, PRESIDENCY_PASSCODE.
+name: Deploy presiding lookup
+on:
+  push:
+    branches: [main]
+    paths: ["worker/**", ".github/workflows/deploy-presiding.yml"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check secrets are set
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cloudflare secrets not set yet; skipping deploy."; echo "SKIP=1" >> $GITHUB_ENV
+          fi
+      - name: Find or create the storage
+        if: env.SKIP != '1'
+        working-directory: worker
+        run: |
+          npm i -g wrangler@4 >/dev/null
+          find_id() { npx wrangler kv namespace list 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>/temple-presidency/.test(x.title));process.stdout.write(n?n.id:"")})'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then npx wrangler kv namespace create temple-presidency; ID=$(find_id); fi
+          [ -n "$ID" ] || { echo "Could not find or create the storage"; exit 1; }
+          sed -i "s/KV_ID_FILLED_IN_BY_DEPLOY/$ID/" wrangler.toml
+      - name: Publish
+        if: env.SKIP != '1'
+        working-directory: worker
+        run: npx wrangler deploy
+      - name: Set the saving passcode
+        if: env.SKIP != '1'
+        working-directory: worker
+        env:
+          PASSCODE: ${{ secrets.PRESIDENCY_PASSCODE }}
+        run: |
+          if [ -n "$PASSCODE" ]; then printf '%s' "$PASSCODE" | npx wrangler secret put ADMIN_PASSCODE; else echo "::warning::PRESIDENCY_PASSCODE not set; saving will be refused."; fi

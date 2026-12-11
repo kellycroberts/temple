@@ -1,0 +1,10 @@
+# Deployed by .github/workflows/deploy-presiding.yml (fills in the KV id).
+name = "temple-presiding"
+main = "presiding.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "presiding.kellycroberts.net", custom_domain = true }]
+
+[[kv_namespaces]]
+binding = "PRESIDENCY"
+id = "KV_ID_FILLED_IN_BY_DEPLOY"

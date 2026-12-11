@@ -375,7 +375,7 @@
         <div class="drop-title">Drop Box</div>
         <p class="drop-what">Drag your <strong>Temple Schedule PDF</strong> and your <strong>Shift Schedule PDF</strong> here.</p>
         <span class="drop-pick">Or click here to choose files</span>
-        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the back. Drop the Presidency Schedule PDF once; this computer remembers it.</span>
+        <span class="drop-note">Men's and women's Shift Schedules both work. The last one dropped prints on the back.</span>
       </div>
       <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
@@ -862,11 +862,14 @@
     renderSubs(true);
 
 
-    // ---------- Presiding, from the Presidency Schedule PDF ----------
-    // The Presidency Schedule PDF is read in this browser and saved on this
-    // computer only (browser storage). It is never uploaded or put on the site.
-    // Dropping a newer one (a change, or next year) adds to or replaces dates.
+    // ---------- Presiding, from the Presidency Schedule ----------
+    // Kelly drops the Presidency Schedule PDF once a year and enters her passcode;
+    // the dates are saved online (presiding.kellycroberts.net). Every computer then
+    // asks that service who presides on the schedule's date. The service only
+    // answers for dates near today and only returns the presiding name.
+    // A copy is also kept in this browser, used if the service can't be reached.
     const PRES_KEY = "presidencySchedule";
+    const PRES_API = "https://presiding.kellycroberts.net";
     let scheduleISO = null; // date of the Temple Schedule that is loaded
     const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
 
@@ -896,6 +899,25 @@
       try { localStorage.setItem(PRES_KEY, JSON.stringify(saved)); } catch {}
       showPresidencyStatus();
       fillPresiding();
+      uploadPresidency(saved);
+    }
+
+    // Saves the dates online so every computer gets them. Needs Kelly's passcode.
+    async function uploadPresidency(dates) {
+      const code = window.prompt("To save the Presidency Schedule for every computer, enter the passcode.\n(Click Cancel to keep it on this computer only.)");
+      if (!code) return;
+      try {
+        const res = await fetch(PRES_API + "/presidency", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Passcode": code },
+          body: JSON.stringify({ dates }),
+        });
+        if (res.ok) markLoaded("Presidency Schedule saved online for every computer");
+        else if (res.status === 401) markLoaded("Presidency Schedule NOT saved online: wrong passcode");
+        else markLoaded("Presidency Schedule NOT saved online (error " + res.status + ")");
+      } catch {
+        markLoaded("Presidency Schedule NOT saved online: could not reach the service");
+      }
     }
 
     function showPresidencyStatus() {
@@ -907,10 +929,18 @@
     function fillPresiding() {
       const box = document.getElementById("presiding");
       if (!scheduleISO || (box.value.trim() && !box.dataset.auto)) return;
-      const who = loadPresidency()[scheduleISO];
-      if (!who || /^closed$/i.test(who)) return;
-      box.value = who;
-      box.dataset.auto = "1";
+      const setWho = (who) => {
+        if (!who || /^closed$/i.test(who)) return;
+        if (box.value.trim() && !box.dataset.auto) return; // someone typed a name
+        box.value = who;
+        box.dataset.auto = "1";
+      };
+      setWho(loadPresidency()[scheduleISO]); // this computer's copy, right away
+      const date = scheduleISO;
+      fetch(PRES_API + "/presiding?date=" + date)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => { if (j && j.presiding && scheduleISO === date) setWho(j.presiding); })
+        .catch(() => {}); // offline or not set up yet: keep this computer's copy
     }
     document.getElementById("presiding").addEventListener("input", (e) => { delete e.target.dataset.auto; });
     showPresidencyStatus();
