@@ -156,6 +156,63 @@
     .baptisms .card-header { background: #026996; color: #ffffff; }
     .baptisms .card-body { background: #e1eaef; }
 
+    /* ---------- Inside of the card: notes you can type into before printing ---------- */
+    .inside-sheet {
+      display: none; width: 100%; max-width: 520px; margin-top: 18px; background: #ffffff;
+      padding: 16px; border-radius: 10px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .inside-sheet.loaded { display: block; }
+    .inside-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .inside-top .back-label { margin: 0; }
+    .inside-toggle { font-size: 12px; color: #334155; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .inside-spread { display: flex; flex-wrap: wrap; gap: 22px; }
+    .in-panel { width: 100%; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; color: #0f172a; }
+    .in-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid #1e3a5f; padding-bottom: 8px; }
+    .in-head h2 { font-size: 20px; font-weight: 800; letter-spacing: 0.4px; color: #1e293b; }
+    .in-when { font-size: 12.5px; font-weight: 600; color: #334155; white-space: nowrap; }
+    .in-when select {
+      font: inherit; color: inherit; border: none; border-bottom: 1px dashed #94a3b8; background: transparent;
+      padding: 0 2px; cursor: pointer; -webkit-appearance: none; appearance: none;
+    }
+    .notes-area {
+      width: 100%; min-height: 340px; flex: 1; border: none; resize: none; outline: none;
+      font: 14px/34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a; padding: 0 4px; background-color: transparent;
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, #94a3b8 33px, #94a3b8 34px);
+      background-attachment: local;
+    }
+    .notes-area:focus, .line-input:focus { background-color: #f8fafc; }
+    .meeting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-bottom: 8px; }
+    .meeting label { display: flex; align-items: flex-end; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; color: #475569; white-space: nowrap; text-transform: uppercase; }
+    .meeting .wide, .meeting-title { grid-column: 1 / -1; }
+    .meeting-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; color: #1e3a5f; }
+    .meeting .line-input { flex: 1; height: 26px; }
+    .in-box { border-radius: 8px; overflow: hidden; border: 1.5px solid; }
+    .in-box-head { padding: 6px 12px; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; }
+    .in-box-body { padding: 6px 14px 10px; display: flex; flex-direction: column; }
+    .in-box.workers { border-color: #88b999; } .in-box.workers .in-box-head { background: #88b999; color: #14361f; }
+    .in-box.needs   { border-color: #958cdd; } .in-box.needs .in-box-head   { background: #958cdd; color: #231a5c; }
+    .in-box.follow  { border-color: #026996; flex: 1; display: flex; flex-direction: column; }
+    .in-box.follow .in-box-head { background: #026996; color: #ffffff; }
+    .in-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
+    .in-cols .col-label { font-size: 11px; font-weight: 600; color: #475569; letter-spacing: 0.4px; padding-top: 4px; }
+    .line-input {
+      width: 100%; min-width: 0; height: 28px; border: none; border-bottom: 1px solid #94a3b8; border-radius: 0;
+      background: transparent; font-family: inherit; font-size: 13.5px; color: #0f172a; padding: 0 2px; outline: none;
+    }
+    .needs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 13.5px; padding: 8px 14px; }
+    .needs-grid label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .needs-grid .line-input { height: 22px; flex: 1; }
+    .in-box input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: #1e3a5f; flex-shrink: 0; }
+    .follow-row { display: flex; align-items: flex-end; gap: 8px; }
+    .follow-row input[type="checkbox"] { margin-bottom: 7px; }
+    .in-url { text-align: right; font-size: 9px; letter-spacing: 0.4px; color: #a8b0bc; }
+
+    /* The inside pages inside the 3D preview (copies, not editable there). */
+    .p3-paper .in-panel { width: 528px; height: 816px; padding: 40px; pointer-events: none; }
+    .p3-paper .notes-area { min-height: 0; }
+    .p3-face.p3-paper.has-inside { background: #ffffff; }
+
     /* ---------- 3D card preview ---------- */
     .preview3d {
       position: fixed; inset: 0; z-index: 50;
@@ -215,7 +272,22 @@
          so folding the sheet in half gives a card that fits perfectly.
          The script below scales the content to fill the card. */
       @page { size: letter landscape; margin: 0; }
-      html, body { height: 100%; overflow: hidden; }
+      /* Page 1 is the outside of the card. Page 2 (only when "Print inside notes"
+         is checked) is the inside, printed on the back of the same sheet. */
+      html, body { height: 8.5in; overflow: hidden; }
+      html.print-inside, html.print-inside body { height: 17in; }
+      .inside-sheet, .inside-sheet.loaded { display: none !important; }
+      html.print-inside .inside-sheet.loaded {
+        display: block !important;
+        position: absolute; top: 8.5in; left: 0; width: 11in; height: 8.5in;
+        max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none;
+      }
+      .inside-top { display: none !important; }
+      .inside-spread { flex-wrap: nowrap; gap: 0; }
+      .in-panel { width: 5.5in; height: 8.5in; padding: 40px; }
+      .notes-area { min-height: 0; overflow: hidden; }
+      .notes-area:focus, .line-input:focus { background-color: transparent; }
+      .in-when select { border-bottom: none; }
       .sheet {
         position: absolute;
         top: 0;
@@ -303,11 +375,75 @@
     <img id="backImg" alt="Worker assignment chart" />
   </div>
 
+  <!-- Inside of the card: prints on the back of the sheet -->
+  <div class="inside-sheet" id="insideSheet">
+    <div class="inside-top">
+      <div class="back-label">Inside of card — type notes before printing</div>
+      <label class="inside-toggle"><input type="checkbox" id="printInside" /> Print inside notes (double-sided)</label>
+    </div>
+    <div class="inside-spread">
+      <div class="in-panel" id="insideLeft">
+        <div class="in-head">
+          <h2>SHIFT NOTES</h2>
+          <span class="in-when"><span id="notesDate">Date ________</span> •
+            <select id="shiftSel" aria-label="Shift">
+              <option>AM</option><option>Mid</option><option>PM</option>
+            </select> Shift</span>
+        </div>
+        <div class="meeting">
+          <div class="meeting-title">PREPARATION MEETING</div>
+          <label>Presiding <input class="line-input" /></label>
+          <label>Conducting <input class="line-input" /></label>
+          <label>Opening Hymn <input class="line-input" /></label>
+          <label>Opening Prayer <input class="line-input" /></label>
+          <label class="wide">Announcements <input class="line-input" /></label>
+          <label class="wide"><input class="line-input" aria-label="More announcements" /></label>
+        </div>
+        <textarea class="notes-area" id="shiftNotes" aria-label="Shift notes"></textarea>
+      </div>
+      <div class="in-panel" id="insideRight">
+        <div class="in-box workers">
+          <div class="in-box-head">WORKER CHANGES &amp; SUBS</div>
+          <div class="in-box-body in-cols">
+            <span class="col-label">POST</span><span class="col-label">SCHEDULED</span><span class="col-label">COVERED BY</span>
+            <input class="line-input" aria-label="Post" /><input class="line-input" aria-label="Scheduled worker" /><input class="line-input" aria-label="Covered by" />
+            <input class="line-input" aria-label="Post" /><input class="line-input" aria-label="Scheduled worker" /><input class="line-input" aria-label="Covered by" />
+            <input class="line-input" aria-label="Post" /><input class="line-input" aria-label="Scheduled worker" /><input class="line-input" aria-label="Covered by" />
+            <input class="line-input" aria-label="Post" /><input class="line-input" aria-label="Scheduled worker" /><input class="line-input" aria-label="Covered by" />
+          </div>
+        </div>
+        <div class="in-box needs">
+          <div class="in-box-head">PATRON NEEDS</div>
+          <div class="in-box-body needs-grid">
+            <label><input type="checkbox" /> Wheelchair / mobility</label>
+            <label><input type="checkbox" /> Language: <input class="line-input" aria-label="Language" /></label>
+            <label><input type="checkbox" /> First-time patron</label>
+            <label><input type="checkbox" /> Hearing / vision help</label>
+            <label><input type="checkbox" /> Clothing rental</label>
+            <label><input type="checkbox" /> Other: <input class="line-input" aria-label="Other need" /></label>
+          </div>
+        </div>
+        <div class="in-box follow">
+          <div class="in-box-head">FOLLOW UP</div>
+          <div class="in-box-body">
+            <div class="follow-row"><input type="checkbox" aria-label="Done" /><input class="line-input" aria-label="Follow up item" /></div>
+            <div class="follow-row"><input type="checkbox" aria-label="Done" /><input class="line-input" aria-label="Follow up item" /></div>
+            <div class="follow-row"><input type="checkbox" aria-label="Done" /><input class="line-input" aria-label="Follow up item" /></div>
+            <div class="follow-row"><input type="checkbox" aria-label="Done" /><input class="line-input" aria-label="Follow up item" /></div>
+            <div class="follow-row"><input type="checkbox" aria-label="Done" /><input class="line-input" aria-label="Follow up item" /></div>
+          </div>
+        </div>
+        <div class="in-url">temple.kellycroberts.net</div>
+      </div>
+    </div>
+  </div>
+
   <!-- 3D preview of the folded card -->
   <div class="preview3d" id="preview3d" aria-hidden="true">
     <div class="p3-bar">
       <button type="button" id="p3Fold">Unfold Sheet</button>
       <button type="button" id="p3Flip">Show Back</button>
+      <button type="button" id="p3Inside">Show Inside</button>
       <button type="button" id="p3Reset">Reset View</button>
       <label><input type="checkbox" id="p3Spin" /> Spin</label>
       <button type="button" class="p3-close" id="p3Close">Close ✕</button>
@@ -318,11 +454,11 @@
         <div class="p3-card" id="p3Card">
           <div class="p3-panel p3-front-panel">
             <div class="p3-face"><div class="p3-content" id="p3Front"></div></div>
-            <div class="p3-face p3-paper"></div>
+            <div class="p3-face p3-paper" id="p3InsideL"></div>
           </div>
           <div class="p3-panel p3-back-panel" id="p3BackPanel">
             <div class="p3-face"><div class="p3-backimg" id="p3Back"></div></div>
-            <div class="p3-face p3-paper"></div>
+            <div class="p3-face p3-paper" id="p3InsideR"></div>
           </div>
           <div class="p3-shadow"></div>
         </div>
@@ -411,6 +547,37 @@
       p3.back.innerHTML = src
         ? `<img src="${src}" alt="Worker assignment chart" />`
         : "No worker chart loaded.<br>Drop the worker assignment PDF to see the back of the card.";
+
+      // Inside: copies of the two notes pages, with what has been typed so far.
+      // Seen from behind, the back of the front panel is the inside-left page.
+      p3FillInside("p3InsideL", "insideLeft");
+      p3FillInside("p3InsideR", "insideRight");
+    }
+
+    function p3FillInside(faceId, panelId) {
+      const face = document.getElementById(faceId);
+      face.innerHTML = "";
+      if (!printInside.checked) { face.classList.remove("has-inside"); return; }
+      face.appendChild(copyWithValues(document.getElementById(panelId)));
+      face.classList.add("has-inside");
+    }
+
+    // cloneNode does not carry what was typed, so copy the values over.
+    function copyWithValues(el) {
+      const copy = el.cloneNode(true);
+      const from = el.querySelectorAll("input, textarea, select");
+      const to = copy.querySelectorAll("input, textarea, select");
+      from.forEach((f, i) => {
+        const t = to[i];
+        if (f.type === "checkbox") t.checked = f.checked;
+        else if (f.tagName === "TEXTAREA") t.textContent = f.value;
+        else if (f.tagName === "SELECT") { t.selectedIndex = f.selectedIndex; t.options[f.selectedIndex].setAttribute("selected", ""); }
+        else t.setAttribute("value", f.value);
+        t.tabIndex = -1;
+      });
+      copy.removeAttribute("id");
+      copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+      return copy;
     }
 
     function p3FitToScreen() {
@@ -418,8 +585,10 @@
       const w = p3.folded ? 528 : 1056;
       const base = Math.min(r.width * 0.86 / w, r.height * 0.86 / 816);
       p3.fit.style.transform = `scale(${base * p3.zoom})`;
-      // Center the whole sheet when unfolded, the card when folded.
+      // Center the whole sheet when unfolded, the card when folded,
+      // and turn it around its own middle (the fold line when unfolded).
       p3.card.style.left = p3.folded ? "0px" : "264px";
+      p3.card.style.transformOrigin = p3.folded ? "50% 50%" : "0px 50%";
     }
 
     function p3Apply() {
@@ -489,6 +658,11 @@
       const base = Math.round(p3.ry / 180) * 180;
       p3TurnTo(-8, base + 180);
     });
+    document.getElementById("p3Inside").addEventListener("click", () => {
+      if (p3.folded) p3SetFold(false);
+      const base = Math.round(p3.ry / 360) * 360;
+      p3TurnTo(-8, base + 180); // the inside is the other side of the sheet
+    });
     document.getElementById("p3Reset").addEventListener("click", () => {
       p3.zoom = 1; p3SetFold(true); p3TurnTo(-12, -24);
     });
@@ -544,6 +718,33 @@
       p3FitToScreen();
     }, { passive: false });
 
+    // ---------- Inside notes ----------
+    const insideSheet = document.getElementById("insideSheet");
+    const printInside = document.getElementById("printInside");
+    // Typing anything turns on "Print inside notes"; it can be turned off again.
+    insideSheet.addEventListener("input", (e) => {
+      if (e.target !== printInside && e.target.id !== "shiftSel") printInside.checked = true;
+    });
+    window.addEventListener("beforeprint", () => {
+      document.documentElement.classList.toggle("print-inside", printInside.checked);
+    });
+
+    // "Saturday, December 12, 2026" -> "Sat, Dec 12, 2026"
+    function shortDate(long) {
+      const m = long.match(/^([A-Za-z]{3})[a-z]*,\s+([A-Za-z]{3})[a-z]*\s+(\d{1,2}),\s+(\d{4})$/);
+      return m ? `${m[1]}, ${m[2]} ${m[3]}, ${m[4]}` : long;
+    }
+
+    function clearInside() {
+      insideSheet.querySelectorAll("input, textarea").forEach((f) => {
+        if (f.type === "checkbox") f.checked = false; else f.value = "";
+      });
+      document.getElementById("shiftSel").selectedIndex = 0;
+      document.getElementById("notesDate").textContent = "Date ________";
+      insideSheet.classList.remove("loaded");
+      document.documentElement.classList.remove("print-inside");
+    }
+
     printBtn.addEventListener("click", () => {
       window.print();
     });
@@ -555,6 +756,7 @@
 
     function resetPage() {
       if (p3.box.classList.contains("open")) p3Close();
+      clearInside();
       fileInput.value = "";
       btnRow.classList.remove("visible");
       document.getElementById("backImg").removeAttribute("src");
@@ -590,6 +792,7 @@
 
       if (/Daily Schedule of Ordinances/i.test(fullText)) {
         parseSchedule(fullText);
+        insideSheet.classList.add("loaded");
       } else {
         // Any other PDF (the worker assignment chart) goes on the back.
         await renderBackPage(pdf);
@@ -597,11 +800,14 @@
       btnRow.classList.add("visible");
     }
 
-    // Draws page 1 of the PDF, trims the white margins, turns it 90 degrees
-    // clockwise and shows it on the back half of the folded card.
+    // Draws page 1 of the PDF, trims the white margins, and turns it to fill
+    // the back half of the folded card (which is taller than it is wide).
+    // Some chart PDFs arrive with the page turned sideways, so the text
+    // direction is read first and the page is drawn upright before trimming.
     async function renderBackPage(pdf) {
       const page = await pdf.getPage(1);
-      const viewport = page.getViewport({ scale: 3 });
+      const extra = await uprightTurn(page);
+      const viewport = page.getViewport({ scale: 3, rotation: (page.rotate + extra + 360) % 360 });
       const src = document.createElement("canvas");
       src.width = viewport.width;
       src.height = viewport.height;
@@ -631,16 +837,39 @@
       maxX = Math.min(src.width - 1, maxX + pad); maxY = Math.min(src.height - 1, maxY + pad);
       const cw = maxX - minX + 1, ch = maxY - minY + 1;
 
+      // A wide chart is turned 90 degrees clockwise so it fills the tall half-page.
       const out = document.createElement("canvas");
-      out.width = ch;
-      out.height = cw;
       const octx = out.getContext("2d");
-      octx.translate(ch, 0);
-      octx.rotate(Math.PI / 2);
+      if (cw > ch) {
+        out.width = ch;
+        out.height = cw;
+        octx.translate(ch, 0);
+        octx.rotate(Math.PI / 2);
+      } else {
+        out.width = cw;
+        out.height = ch;
+      }
       octx.drawImage(src, minX, minY, cw, ch, 0, 0, cw, ch);
 
       document.getElementById("backImg").src = out.toDataURL("image/png");
       document.getElementById("backSheet").classList.add("loaded");
+    }
+
+    // Returns the extra turn (0, 90, 180 or 270 degrees) that makes most of the
+    // page's text read left to right.
+    async function uprightTurn(page) {
+      const vp = page.getViewport({ scale: 1 });
+      const tc = await page.getTextContent();
+      const votes = { 0: 0, 90: 0, 180: 0, 270: 0 };
+      for (const item of tc.items) {
+        if (!item.str || item.str.trim().length < 2) continue;
+        const m = pdfjsLib.Util.transform(vp.transform, item.transform);
+        const angle = Math.atan2(m[1], m[0]) * 180 / Math.PI; // direction the text runs on screen
+        const snapped = ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+        votes[snapped] += item.str.length;
+      }
+      const best = Object.keys(votes).reduce((a, b) => (votes[b] > votes[a] ? b : a));
+      return (360 - Number(best)) % 360;
     }
 
     function parseSchedule(text) {
@@ -648,6 +877,7 @@
       const dateMatch = text.match(/(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s+[A-Za-z]+\s+\d{1,2},\s+\d{4}/i);
       document.getElementById("scheduleDate").textContent =
         "Daily Schedule of Ordinances • " + (dateMatch ? dateMatch[0] : "Weekly Summary");
+      document.getElementById("notesDate").textContent = dateMatch ? shortDate(dateMatch[0]) : "Date ________";
 
       // Split into session blocks at headers like "Dec 12, 8:00 AM Baptism".
       // (Splitting on every time would also split on notes like "9:00 AM arrival".)
