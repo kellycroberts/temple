@@ -107,7 +107,7 @@
       font-size: 9px;
       letter-spacing: 0.4px;
       color: #a8b0bc; /* faint, but still readable if someone wants the address */
-      margin-bottom: 10px;
+      margin-top: -4px;
     }
     .header h1 {
       font-size: 20px;
@@ -146,16 +146,16 @@
     .row.half-hour::before { content: "◦"; margin-right: 8px; }
     .time { font-weight: 700; margin-right: 4px; white-space: nowrap; }
     /* Write-in space for actual Endowment attendance */
-    .actual { margin-left: auto; padding-left: 8px; width: 104px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
-    .actual .blank { display: inline-block; width: 30px; border-bottom: 1px solid #475569; margin: 0 8px 0 4px; }
+    .actual { margin-left: auto; padding-left: 8px; width: 92px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
+    .actual .blank { display: inline-block; width: 26px; border-bottom: 1px solid #475569; margin: 0 6px 0 3px; }
     .actual .blank:last-child { margin-right: 0; }
     /* Write-in space for the hour's total, to the right of the actual F / M */
-    .total { padding-left: 12px; width: 52px; text-align: right; flex-shrink: 0; }
-    .total .blank { display: inline-block; width: 40px; border-bottom: 1px solid #475569; }
-    .total-label { width: 54px; text-align: right; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
+    .total { padding-left: 8px; width: 40px; text-align: right; flex-shrink: 0; }
+    .total .blank { display: inline-block; width: 32px; border-bottom: 1px solid #475569; }
+    .total-label { width: 42px; text-align: right; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
     .endowments .card-header { display: flex; }
     .endowments .card-header { align-items: center; }
-    .actual-label { margin-left: auto; width: 104px; text-align: center; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
+    .actual-label { margin-left: auto; width: 92px; text-align: center; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
     .endowments .row { padding: 4px 0; }
     .empty { color: #64748b; font-style: italic; font-size: 12.5px; }
 
@@ -387,7 +387,6 @@
       <h1>FARMINGTON NEW MEXICO TEMPLE</h1>
       <p id="scheduleDate">Daily Schedule of Ordinances • Drop PDFs in the Drop Box</p>
     </div>
-    <div class="site-url">temple.kellycroberts.net</div>
 
     <div class="card endowments">
       <div class="card-header">ENDOWMENTS<span class="actual-label">ACTUAL</span><span class="total-label">TOTAL</span></div>
@@ -408,6 +407,7 @@
       <div class="card-header">BAPTISMS</div>
       <div class="card-body" id="baptismsList"><div class="empty">Waiting for PDF...</div></div>
     </div>
+    <div class="site-url">temple.kellycroberts.net</div>
    </div>
   </div>
 
