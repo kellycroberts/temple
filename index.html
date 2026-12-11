@@ -196,7 +196,7 @@
       display: block; width: 100%; max-width: 520px; margin-top: 18px; background: #ffffff;
       padding: 16px; border-radius: 10px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
     }
-    .inside-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    .inside-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; white-space: nowrap; }
     .inside-top .back-label { margin: 0; }
     .inside-toggle { font-size: 12px; color: #334155; display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .inside-spread { display: flex; flex-wrap: wrap; gap: 22px; }
@@ -414,7 +414,7 @@
           <li>Under it, choose <strong>Flip on long edge</strong>.</li>
           <li>Click <strong>Print</strong>.</li>
         </ol>
-        <p style="font-size:16px;line-height:1.5;margin:0 0 16px">Your computer usually remembers this after the first time. If one side still comes out upside down, click the <strong>Inside turned to match the printer</strong> box below the How-to box and print again.</p>
+        <p style="font-size:16px;line-height:1.5;margin:0 0 16px">Your computer usually remembers this after the first time. If one side still comes out upside down, click the <strong>Turn inside over</strong> box below the How-to box and print again.</p>
         <button type="button" class="help-close" id="printHelpClose">Close</button>
       </div>
       <img src="print-settings.png" alt="Chrome print window with Two-sided: Print on both sides checked and Flip on long edge chosen" />
@@ -468,9 +468,8 @@
       <button type="button" class="help-btn" id="printHelpBtn">First time printing on this computer? See the printer settings</button>
     </div>
     <div class="inside-top">
-      <div class="back-label">Inside of card</div>
       <label class="inside-toggle"><input type="checkbox" id="printInside" checked /> Print inside notes (double-sided)</label>
-      <label class="inside-toggle"><input type="checkbox" id="flipInside" checked /> Inside turned to match the printer (click if a side prints upside down)</label>
+      <label class="inside-toggle"><input type="checkbox" id="flipInside" checked /> Turn inside over (if upside down)</label>
     </div>
     <div class="inside-spread">
       <div class="in-panel" id="insideLeft">
