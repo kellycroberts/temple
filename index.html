@@ -149,9 +149,13 @@
     .actual { margin-left: auto; padding-left: 8px; width: 104px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
     .actual .blank { display: inline-block; width: 30px; border-bottom: 1px solid #475569; margin: 0 8px 0 4px; }
     .actual .blank:last-child { margin-right: 0; }
+    /* Write-in space for the hour's total, to the right of the actual F / M */
+    .total { padding-left: 12px; width: 52px; text-align: right; flex-shrink: 0; }
+    .total .blank { display: inline-block; width: 40px; border-bottom: 1px solid #475569; }
+    .total-label { width: 54px; text-align: right; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
     .endowments .card-header { display: flex; }
     .endowments .card-header { align-items: center; }
-    .actual-label { margin-left: auto; text-align: right; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
+    .actual-label { margin-left: auto; width: 104px; text-align: center; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
     .endowments .row { padding: 4px 0; }
     .empty { color: #64748b; font-style: italic; font-size: 12.5px; }
 
@@ -386,7 +390,7 @@
     <div class="site-url">temple.kellycroberts.net</div>
 
     <div class="card endowments">
-      <div class="card-header">ENDOWMENTS<span class="actual-label">ACTUAL</span></div>
+      <div class="card-header">ENDOWMENTS<span class="actual-label">ACTUAL</span><span class="total-label">TOTAL</span></div>
       <div class="card-body" id="endowmentsList"><div class="empty">Waiting for PDF...</div></div>
     </div>
 
@@ -1052,7 +1056,7 @@
 
           endowments.push({
             mins,
-            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${guestNote}${liveNote}<span class="actual">F<span class="blank"></span>M<span class="blank"></span></span>`
+            html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${guestNote}${liveNote}<span class="actual">F<span class="blank"></span>M<span class="blank"></span></span><span class="total"><span class="blank"></span></span>`
           });
         } else if (/Sealing/i.test(block)) {
           const g = genderCounts(block);
