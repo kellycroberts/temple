@@ -413,7 +413,7 @@
           <li>Under it, choose <strong>Flip on long edge</strong>.</li>
           <li>Click <strong>Print</strong>.</li>
         </ol>
-        <p style="font-size:16px;line-height:1.5;margin:0 0 16px">Your computer usually remembers this after the first time. If the inside comes out upside down, check <strong>Inside prints upside down?</strong> below the How-to box and print again.</p>
+        <p style="font-size:16px;line-height:1.5;margin:0 0 16px">Your computer usually remembers this after the first time. If one side still comes out upside down, click the <strong>Inside turned to match the printer</strong> box below the How-to box and print again.</p>
         <button type="button" class="help-close" id="printHelpClose">Close</button>
       </div>
       <img src="print-settings.png" alt="Chrome print window with Two-sided: Print on both sides checked and Flip on long edge chosen" />
@@ -469,7 +469,7 @@
     <div class="inside-top">
       <div class="back-label">Inside of card</div>
       <label class="inside-toggle"><input type="checkbox" id="printInside" checked /> Print inside notes (double-sided)</label>
-      <label class="inside-toggle"><input type="checkbox" id="flipInside" /> Inside prints upside down? Check this</label>
+      <label class="inside-toggle"><input type="checkbox" id="flipInside" checked /> Inside turned to match the printer (click if a side prints upside down)</label>
     </div>
     <div class="inside-spread">
       <div class="in-panel" id="insideLeft">
@@ -1000,11 +1000,12 @@
     });
     // Remembered on this computer, because it depends on how its printer flips the sheet.
     const flipInside = document.getElementById("flipInside");
-    try { flipInside.checked = localStorage.getItem("flipInside") === "1"; } catch (e) {}
+    // On by default: with "Flip on long edge" the inside must be turned around to print right side up.
+    try { flipInside.checked = localStorage.getItem("flipInside2") !== "0"; } catch (e) {}
     document.documentElement.classList.toggle("flip-inside", flipInside.checked);
     flipInside.addEventListener("change", () => {
       document.documentElement.classList.toggle("flip-inside", flipInside.checked);
-      try { localStorage.setItem("flipInside", flipInside.checked ? "1" : "0"); } catch (e) {}
+      try { localStorage.setItem("flipInside2", flipInside.checked ? "1" : "0"); } catch (e) {}
     });
 
     // "Saturday, December 12, 2026" -> "Sat, Dec 12, 2026"
