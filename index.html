@@ -1132,14 +1132,15 @@
       maxX = Math.min(src.width - 1, maxX + pad); maxY = Math.min(src.height - 1, maxY + pad);
       const cw = maxX - minX + 1, ch = maxY - minY + 1;
 
-      // A wide chart is turned 90 degrees clockwise so it fills the tall half-page.
+      // A wide chart is turned 90 degrees counterclockwise so it fills the tall
+      // half-page (the chart's title then reads up the left side of the front).
       const out = document.createElement("canvas");
       const octx = out.getContext("2d");
       if (cw > ch) {
         out.width = ch;
         out.height = cw;
-        octx.translate(ch, 0);
-        octx.rotate(Math.PI / 2);
+        octx.translate(0, cw);
+        octx.rotate(-Math.PI / 2);
       } else {
         out.width = cw;
         out.height = ch;
