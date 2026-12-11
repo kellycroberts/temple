@@ -482,7 +482,6 @@
       <button type="button" id="p3Flip">Show Back</button>
       <button type="button" id="p3Inside">Show Inside</button>
       <button type="button" id="p3Reset">Reset View</button>
-      <label><input type="checkbox" id="p3Spin" /> Spin</label>
       <button type="button" class="p3-close" id="p3Close">Close ✕</button>
     </div>
     <div class="p3-hint">Drag to turn the card • Scroll or pinch to zoom • Esc to close</div>
@@ -569,7 +568,7 @@
       back: document.getElementById("p3Back"),
       foldBtn: document.getElementById("p3Fold"),
       flipBtn: document.getElementById("p3Flip"),
-      spin: document.getElementById("p3Spin"),
+      spin: { checked: false }, // auto-spin removed; kept so the turn code stays simple
       rx: -12, ry: -24, zoom: 1, folded: true, raf: null, last: 0
     };
 
@@ -713,9 +712,6 @@
     });
     document.getElementById("p3Reset").addEventListener("click", () => {
       p3.zoom = 1; p3SetFold(true); p3TurnTo(-12, -24);
-    });
-    p3.spin.addEventListener("change", () => {
-      if (p3.spin.checked) p3StartSpin(); else cancelAnimationFrame(p3.raf);
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && p3.box.classList.contains("open")) p3Close();
