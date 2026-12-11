@@ -89,8 +89,8 @@
     .site-url {
       text-align: right;
       font-size: 9px;
-      letter-spacing: 0.3px;
-      color: #b0b8c4;
+      letter-spacing: 0.4px;
+      color: #a8b0bc; /* faint, but still readable if someone wants the address */
       margin-bottom: 10px;
     }
     .header h1 {
@@ -156,6 +156,51 @@
     .baptisms .card-header { background: #026996; color: #ffffff; }
     .baptisms .card-body { background: #e1eaef; }
 
+    /* ---------- 3D card preview ---------- */
+    .preview3d {
+      position: fixed; inset: 0; z-index: 50;
+      background: radial-gradient(ellipse at 50% 40%, #334155 0%, #0f172a 75%);
+      display: none; flex-direction: column; align-items: center;
+      user-select: none; -webkit-user-select: none;
+    }
+    .preview3d.open { display: flex; }
+    .p3-bar {
+      width: 100%; display: flex; gap: 8px; justify-content: center; align-items: center;
+      flex-wrap: wrap; padding: 14px 12px 6px;
+    }
+    .p3-bar button { background: #e2e8f0; color: #0f172a; padding: 8px 14px; font-size: 13px; }
+    .p3-bar button:hover { background: #ffffff; }
+    .p3-bar .p3-close { background: #1e3a5f; color: #fff; }
+    .p3-bar label { color: #cbd5e1; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .p3-hint { color: #94a3b8; font-size: 12px; padding-bottom: 4px; }
+    .p3-stage {
+      flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+      perspective: 2600px; cursor: grab; touch-action: none; overflow: hidden;
+    }
+    .p3-stage.dragging { cursor: grabbing; }
+    .p3-fit { transform-style: preserve-3d; }
+    .p3-card { position: relative; width: 528px; height: 816px; transform-style: preserve-3d; }
+    .p3-shadow {
+      position: absolute; left: -10%; right: -10%; bottom: -70px; height: 60px;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.45), transparent 70%);
+      transform: rotateX(90deg); pointer-events: none;
+    }
+    .p3-panel { position: absolute; top: 0; width: 528px; height: 816px; transform-style: preserve-3d; }
+    .p3-front-panel { left: 0; }
+    .p3-back-panel  { left: -528px; transform-origin: right center; transition: transform 0.9s cubic-bezier(.45,.05,.25,1); }
+    .p3-face {
+      position: absolute; inset: 0; background: #ffffff; overflow: hidden;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    }
+    .p3-face.p3-paper { transform: rotateY(180deg) translateZ(0.3px); background: #f8fafc; }
+    .p3-front-panel .p3-face:not(.p3-paper) { box-shadow: inset 0 0 0 1px #e2e8f0; }
+    .p3-content { position: absolute; top: 33.6px; left: 33.6px; transform-origin: top left; }
+    .p3-backimg {
+      position: absolute; inset: 33.6px; display: flex; align-items: center; justify-content: center;
+      color: #94a3b8; font-size: 15px; text-align: center;
+    }
+    .p3-backimg img { max-width: 100%; max-height: 100%; }
+
     @media print {
       * {
         -webkit-print-color-adjust: exact !important;
@@ -163,6 +208,7 @@
       }
       body { background: #fff; padding: 0; }
       .controls { display: none !important; }
+      .preview3d { display: none !important; }
       /* Half-letter card: landscape letter paper with no page margins.
          The card fills exactly the right half (5.5in wide x 8.5in tall),
          which is the front once the sheet is folded in half,
@@ -217,6 +263,7 @@
       <input type="file" id="fileInput" accept="application/pdf" multiple hidden />
     </div>
     <div class="btn-row" id="btnRow">
+      <button id="previewBtn" type="button">3D Preview</button>
       <button id="printBtn" type="button">Print Schedule</button>
     </div>
   </div>
@@ -254,6 +301,33 @@
   <div class="back-sheet" id="backSheet">
     <div class="back-label">Back of card</div>
     <img id="backImg" alt="Worker assignment chart" />
+  </div>
+
+  <!-- 3D preview of the folded card -->
+  <div class="preview3d" id="preview3d" aria-hidden="true">
+    <div class="p3-bar">
+      <button type="button" id="p3Fold">Unfold Sheet</button>
+      <button type="button" id="p3Flip">Show Back</button>
+      <button type="button" id="p3Reset">Reset View</button>
+      <label><input type="checkbox" id="p3Spin" /> Spin</label>
+      <button type="button" class="p3-close" id="p3Close">Close ✕</button>
+    </div>
+    <div class="p3-hint">Drag to turn the card • Scroll or pinch to zoom • Esc to close</div>
+    <div class="p3-stage" id="p3Stage">
+      <div class="p3-fit" id="p3Fit">
+        <div class="p3-card" id="p3Card">
+          <div class="p3-panel p3-front-panel">
+            <div class="p3-face"><div class="p3-content" id="p3Front"></div></div>
+            <div class="p3-face p3-paper"></div>
+          </div>
+          <div class="p3-panel p3-back-panel" id="p3BackPanel">
+            <div class="p3-face"><div class="p3-backimg" id="p3Back"></div></div>
+            <div class="p3-face p3-paper"></div>
+          </div>
+          <div class="p3-shadow"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -296,6 +370,180 @@
     }
     window.addEventListener("beforeprint", fitSheetForPrint);
 
+    // ---------- 3D card preview ----------
+    // The printed sheet is landscape letter: the worker chart on the left half
+    // (the back) and the schedule on the right half (the front). Folding the
+    // left half behind the right half gives the card. The preview builds the
+    // same two halves at print size (5.5in x 8.5in = 528 x 816 px each).
+    const p3 = {
+      box: document.getElementById("preview3d"),
+      stage: document.getElementById("p3Stage"),
+      fit: document.getElementById("p3Fit"),
+      card: document.getElementById("p3Card"),
+      backPanel: document.getElementById("p3BackPanel"),
+      front: document.getElementById("p3Front"),
+      back: document.getElementById("p3Back"),
+      foldBtn: document.getElementById("p3Fold"),
+      flipBtn: document.getElementById("p3Flip"),
+      spin: document.getElementById("p3Spin"),
+      rx: -12, ry: -24, zoom: 1, folded: true, raf: null, last: 0
+    };
+
+    function p3Build() {
+      // Front: a copy of the schedule, scaled to fill the card like the print does.
+      const clone = innerEl.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+      clone.style.transform = "none";
+      p3.front.innerHTML = "";
+      p3.front.appendChild(clone);
+      const roomW = 4.8 * 96, roomH = 7.8 * 96;
+      let scale = 1;
+      for (let i = 0; i < 4; i++) {
+        clone.style.width = (roomW / scale) + "px";
+        scale = Math.max(0.5, Math.min(1.6, roomH / clone.offsetHeight));
+      }
+      clone.style.width = (roomW / scale) + "px";
+      p3.front.style.transform = `scale(${scale})`;
+
+      // Back: the worker chart, if one was dropped in.
+      const src = document.getElementById("backImg").getAttribute("src");
+      p3.back.innerHTML = src
+        ? `<img src="${src}" alt="Worker assignment chart" />`
+        : "No worker chart loaded.<br>Drop the worker assignment PDF to see the back of the card.";
+    }
+
+    function p3FitToScreen() {
+      const r = p3.stage.getBoundingClientRect();
+      const w = p3.folded ? 528 : 1056;
+      const base = Math.min(r.width * 0.86 / w, r.height * 0.86 / 816);
+      p3.fit.style.transform = `scale(${base * p3.zoom})`;
+      // Center the whole sheet when unfolded, the card when folded.
+      p3.card.style.left = p3.folded ? "0px" : "264px";
+    }
+
+    function p3Apply() {
+      p3.card.style.transform = `rotateX(${p3.rx}deg) rotateY(${p3.ry}deg)`;
+      const showingBack = Math.cos(p3.ry * Math.PI / 180) * Math.cos(p3.rx * Math.PI / 180) < 0;
+      p3.flipBtn.textContent = showingBack ? "Show Front" : "Show Back";
+    }
+
+    function p3SetFold(folded) {
+      p3.folded = folded;
+      // -180deg swings the left half behind the front, printed side out.
+      p3.backPanel.style.transform = folded ? "rotateY(-180deg) translateZ(1px)" : "rotateY(0deg) translateZ(0px)";
+      p3.foldBtn.textContent = folded ? "Unfold Sheet" : "Fold Card";
+      p3FitToScreen();
+    }
+
+    // Eases the card to a target angle.
+    function p3TurnTo(rx, ry) {
+      cancelAnimationFrame(p3.raf);
+      const fx = p3.rx, fy = p3.ry, t0 = performance.now(), dur = 700;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        p3.rx = fx + (rx - fx) * e; p3.ry = fy + (ry - fy) * e; p3Apply();
+        if (k < 1) p3.raf = requestAnimationFrame(step); else if (p3.spin.checked) p3StartSpin();
+      };
+      p3.raf = requestAnimationFrame(step);
+    }
+
+    function p3StartSpin() {
+      cancelAnimationFrame(p3.raf);
+      p3.last = performance.now();
+      const step = (t) => {
+        p3.ry += (t - p3.last) * 0.03; p3.last = t; p3Apply();
+        p3.raf = requestAnimationFrame(step);
+      };
+      p3.raf = requestAnimationFrame(step);
+    }
+
+    function p3Open() {
+      p3.box.classList.add("open");
+      p3.box.setAttribute("aria-hidden", "false");
+      p3Build(); // after it is visible, so the schedule can be measured
+      p3.rx = -12; p3.ry = -24; p3.zoom = 1;
+      p3.backPanel.style.transition = "none"; // open already folded, no animation
+      p3SetFold(true);
+      void p3.backPanel.offsetWidth;
+      p3.backPanel.style.transition = "";
+      p3Apply();
+      if (p3.spin.checked) p3StartSpin();
+    }
+
+    function p3Close() {
+      cancelAnimationFrame(p3.raf);
+      p3.box.classList.remove("open");
+      p3.box.setAttribute("aria-hidden", "true");
+      p3.front.innerHTML = "";
+      p3.back.innerHTML = "";
+    }
+
+    document.getElementById("previewBtn").addEventListener("click", p3Open);
+    document.getElementById("p3Close").addEventListener("click", p3Close);
+    p3.foldBtn.addEventListener("click", () => {
+      p3SetFold(!p3.folded);
+      if (!p3.folded) p3TurnTo(-8, 0); // face the printed side when opened flat
+    });
+    p3.flipBtn.addEventListener("click", () => {
+      const base = Math.round(p3.ry / 180) * 180;
+      p3TurnTo(-8, base + 180);
+    });
+    document.getElementById("p3Reset").addEventListener("click", () => {
+      p3.zoom = 1; p3SetFold(true); p3TurnTo(-12, -24);
+    });
+    p3.spin.addEventListener("change", () => {
+      if (p3.spin.checked) p3StartSpin(); else cancelAnimationFrame(p3.raf);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && p3.box.classList.contains("open")) p3Close();
+    });
+    window.addEventListener("resize", () => { if (p3.box.classList.contains("open")) p3FitToScreen(); });
+
+    // Drag to turn (mouse, pen or one finger); two fingers to zoom.
+    const p3Pointers = new Map();
+    let p3PinchStart = 0, p3ZoomStart = 1;
+    p3.stage.addEventListener("pointerdown", (e) => {
+      p3.stage.setPointerCapture(e.pointerId);
+      p3Pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      p3.stage.classList.add("dragging");
+      cancelAnimationFrame(p3.raf);
+      if (p3Pointers.size === 2) {
+        const [a, b] = [...p3Pointers.values()];
+        p3PinchStart = Math.hypot(a.x - b.x, a.y - b.y); p3ZoomStart = p3.zoom;
+      }
+    });
+    p3.stage.addEventListener("pointermove", (e) => {
+      const prev = p3Pointers.get(e.pointerId);
+      if (!prev) return;
+      const cur = { x: e.clientX, y: e.clientY };
+      p3Pointers.set(e.pointerId, cur);
+      if (p3Pointers.size === 1) {
+        p3.ry += (cur.x - prev.x) * 0.45;
+        p3.rx = Math.max(-75, Math.min(75, p3.rx - (cur.y - prev.y) * 0.35));
+        p3Apply();
+      } else if (p3Pointers.size === 2 && p3PinchStart) {
+        const [a, b] = [...p3Pointers.values()];
+        p3.zoom = Math.max(0.5, Math.min(2.5, p3ZoomStart * Math.hypot(a.x - b.x, a.y - b.y) / p3PinchStart));
+        p3FitToScreen();
+      }
+    });
+    const p3End = (e) => {
+      p3Pointers.delete(e.pointerId);
+      if (p3Pointers.size < 2) p3PinchStart = 0;
+      if (!p3Pointers.size) {
+        p3.stage.classList.remove("dragging");
+        if (p3.spin.checked) p3StartSpin();
+      }
+    };
+    p3.stage.addEventListener("pointerup", p3End);
+    p3.stage.addEventListener("pointercancel", p3End);
+    p3.stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      p3.zoom = Math.max(0.5, Math.min(2.5, p3.zoom * Math.exp(-e.deltaY * 0.0015)));
+      p3FitToScreen();
+    }, { passive: false });
+
     printBtn.addEventListener("click", () => {
       window.print();
     });
@@ -306,6 +554,7 @@
     });
 
     function resetPage() {
+      if (p3.box.classList.contains("open")) p3Close();
       fileInput.value = "";
       btnRow.classList.remove("visible");
       document.getElementById("backImg").removeAttribute("src");
