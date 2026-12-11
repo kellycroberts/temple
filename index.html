@@ -184,7 +184,7 @@
       display: block; width: 100%; max-width: 520px; margin-top: 18px; background: #ffffff;
       padding: 16px; border-radius: 10px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
     }
-    .inside-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .inside-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
     .inside-top .back-label { margin: 0; }
     .inside-toggle { font-size: 12px; color: #334155; display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .inside-spread { display: flex; flex-wrap: wrap; gap: 22px; }
@@ -317,10 +317,10 @@
         display: block !important;
         position: absolute; top: 8.5in; left: 0; width: 11in; height: 8.5in;
         max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none;
-        /* Turned upside down on purpose: printers flip a landscape sheet on its
-           long edge by default, which would otherwise print the inside upside down. */
-        transform: rotate(180deg);
       }
+      /* "Inside prints upside down?" switch: turns the inside page around so it
+         matches how this computer's printer flips the sheet. Remembered per computer. */
+      html.print-inside.flip-inside .inside-sheet { transform: rotate(180deg); }
       .inside-top, .howto { display: none !important; }
       .inside-spread { flex-wrap: nowrap; gap: 0; }
       .in-panel { width: 5.5in; height: 8.5in; padding: 40px; }
@@ -437,6 +437,7 @@
     <div class="inside-top">
       <div class="back-label">Inside of card</div>
       <label class="inside-toggle"><input type="checkbox" id="printInside" checked /> Print inside notes (double-sided)</label>
+      <label class="inside-toggle"><input type="checkbox" id="flipInside" /> Inside prints upside down? Check this</label>
     </div>
     <div class="inside-spread">
       <div class="in-panel" id="insideLeft">
@@ -958,6 +959,14 @@
     window.addEventListener("beforeprint", () => {
       document.documentElement.classList.toggle("print-inside", printInside.checked);
     });
+    // Remembered on this computer, because it depends on how its printer flips the sheet.
+    const flipInside = document.getElementById("flipInside");
+    try { flipInside.checked = localStorage.getItem("flipInside") === "1"; } catch (e) {}
+    document.documentElement.classList.toggle("flip-inside", flipInside.checked);
+    flipInside.addEventListener("change", () => {
+      document.documentElement.classList.toggle("flip-inside", flipInside.checked);
+      try { localStorage.setItem("flipInside", flipInside.checked ? "1" : "0"); } catch (e) {}
+    });
 
     // "Saturday, December 12, 2026" -> "Sat, Dec 12, 2026"
     function shortDate(long) {
@@ -967,6 +976,7 @@
 
     function clearInside() {
       insideSheet.querySelectorAll("input, textarea").forEach((f) => {
+        if (f.id === "flipInside") return; // a printer setting, not a note
         if (f.type === "checkbox") f.checked = false; else f.value = "";
       });
       printInside.checked = true; // double-sided is the default
