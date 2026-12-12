@@ -100,6 +100,13 @@ export default {
       day.visitors = day.visitors || {};
       day.counts[type] = (day.counts[type] || 0) + 1;
       if (id && Object.keys(day.visitors).length < 5000) day.visitors[id] = 1;
+      // Prints also record which shift (AM / Mid / PM) and which schedule date.
+      if (type === "print" && ["AM", "Mid", "PM"].includes(body.shift)) {
+        const sd = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : "unknown";
+        day.shifts = day.shifts || {};
+        const k = sd + "|" + body.shift;
+        day.shifts[k] = (day.shifts[k] || 0) + 1;
+      }
       await env.PRESIDENCY.put(key, JSON.stringify(day), { expirationTtl: 400 * 86400 });
       return json({ ok: true });
     }
@@ -111,15 +118,23 @@ export default {
       const n = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 366);
       const days = [];
       const everyone = new Set();
+      const shifts = {};
       for (let b = 0; b < n; b++) {
         const date = dayKey(b);
         let day;
         try { day = JSON.parse((await env.PRESIDENCY.get("s:" + date)) || "{}"); } catch { day = {}; }
         const ids = Object.keys(day.visitors || {});
         ids.forEach((i) => everyone.add(i));
+        for (const [k, c] of Object.entries(day.shifts || {})) shifts[k] = (shifts[k] || 0) + c;
         days.push({ date, people: ids.length, counts: day.counts || {} });
       }
-      return json({ days, peopleInPeriod: everyone.size });
+      const shiftList = Object.entries(shifts)
+        .map(([k, prints]) => { const [date, shift] = k.split("|"); return { date, shift, prints }; })
+        .sort((a, b) => {
+          const da = a.date === "unknown" ? "" : a.date, db = b.date === "unknown" ? "" : b.date; // newest first, no-date last
+          return da < db ? 1 : da > db ? -1 : ["AM", "Mid", "PM"].indexOf(a.shift) - ["AM", "Mid", "PM"].indexOf(b.shift);
+        });
+      return json({ days, peopleInPeriod: everyone.size, shifts: shiftList });
     }
 
     if (request.method === "GET" && (url.pathname === "/stats" || url.pathname === "/stats/")) {

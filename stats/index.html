@@ -75,7 +75,25 @@
       html += '<tr class="' + (v || d.people ? "" : "zero") + '"><td>' + esc(dt) + "</td><td>" + d.people + '</td><td><span class="bar" style="width:' + Math.round((v / max) * 60) + 'px"></span>' + v +
         "</td><td>" + (c.schedule || 0) + "</td><td>" + (c.chart || 0) + "</td><td>" + (c.preview || 0) + "</td><td>" + (c.print || 0) + "</td><td>" + (c.print_inside || 0) + "</td></tr>";
     }
-    out.innerHTML = html + "</tbody></table>";
+    html += "</tbody></table>";
+
+    // Which shifts printed cards (from the AM / Mid / PM picked on the Shift Notes).
+    const shifts = data.shifts || [];
+    const per = { AM: 0, Mid: 0, PM: 0 };
+    shifts.forEach((s) => { per[s.shift] = (per[s.shift] || 0) + s.prints; });
+    html += '<h2 style="font-size:18px;margin:28px 0 10px">Shifts printed</h2>';
+    html += '<div class="tiles" style="margin-top:0">' + ["AM", "Mid", "PM"].map((k) => '<div class="tile"><div class="n">' + per[k] + '</div><div class="l">' + k + " shift prints</div></div>").join("") + "</div>";
+    if (shifts.length) {
+      html += "<table><thead><tr><th>Schedule date</th><th>Shift</th><th>Prints</th></tr></thead><tbody>";
+      for (const s of shifts) {
+        const dt = s.date === "unknown" ? "No schedule date" : new Date(s.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+        html += "<tr><td>" + esc(dt) + "</td><td>" + esc(s.shift) + "</td><td>" + s.prints + "</td></tr>";
+      }
+      html += "</tbody></table>";
+    } else {
+      html += '<p class="note">No prints with a shift yet in this period.</p>';
+    }
+    out.innerHTML = html;
   }
   document.getElementById("f").addEventListener("submit", load);
   document.getElementById("days").addEventListener("change", () => load());

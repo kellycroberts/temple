@@ -924,9 +924,9 @@
         return id;
       } catch { return ""; }
     }
-    function track(type) {
+    function track(type, extra) {
       try {
-        const body = JSON.stringify({ type, id: visitorId() });
+        const body = JSON.stringify({ type, id: visitorId(), ...(extra || {}) });
         if (!navigator.sendBeacon || !navigator.sendBeacon(PRES_API + "/hit", body)) {
           fetch(PRES_API + "/hit", { method: "POST", body, keepalive: true }).catch(() => {});
         }
@@ -1024,7 +1024,9 @@
     });
     window.addEventListener("beforeprint", () => {
       document.documentElement.classList.toggle("print-inside", printInside.checked);
-      track("print"); // counts each time the print window opens (Print Schedule or Cmd+P)
+      // Counts each time the print window opens (Print Schedule or Cmd+P), with the
+      // shift picked on the Shift Notes and the date of the Temple Schedule.
+      track("print", { shift: document.getElementById("shiftSel").value, date: scheduleISO });
       if (printInside.checked) track("print_inside");
     });
     // Remembered on this computer, because it depends on how its printer flips the sheet.
