@@ -740,7 +740,7 @@
       p3.back.innerHTML = "";
     }
 
-    document.getElementById("previewBtn").addEventListener("click", p3Open);
+    document.getElementById("previewBtn").addEventListener("click", () => { p3Open(); track("preview"); });
     document.getElementById("p3Close").addEventListener("click", p3Close);
     p3.foldBtn.addEventListener("click", () => {
       p3SetFold(!p3.folded);
@@ -909,6 +909,30 @@
     // A copy is also kept in this browser, used if the service can't be reached.
     const PRES_KEY = "presidencySchedule";
     const PRES_API = "https://presiding.kellycroberts.net";
+
+    // ---------- Usage counts (private; only Kelly sees them, with her passcode) ----------
+    // Sends one small count per event: page opened, PDF loaded, preview, print.
+    // Nothing typed, no file contents, no names. Each browser gets a random id
+    // so different people can be counted without knowing who they are.
+    function visitorId() {
+      try {
+        let id = localStorage.getItem("templeVisitorId");
+        if (!id) {
+          id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem("templeVisitorId", id);
+        }
+        return id;
+      } catch { return ""; }
+    }
+    function track(type) {
+      try {
+        const body = JSON.stringify({ type, id: visitorId() });
+        if (!navigator.sendBeacon || !navigator.sendBeacon(PRES_API + "/hit", body)) {
+          fetch(PRES_API + "/hit", { method: "POST", body, keepalive: true }).catch(() => {});
+        }
+      } catch {}
+    }
+    track("visit");
     let scheduleISO = null; // date of the Temple Schedule that is loaded
     const MONTHS = ["january","february","march","april","may","june","july","august","september","october","november","december"];
 
@@ -1000,6 +1024,8 @@
     });
     window.addEventListener("beforeprint", () => {
       document.documentElement.classList.toggle("print-inside", printInside.checked);
+      track("print"); // counts each time the print window opens (Print Schedule or Cmd+P)
+      if (printInside.checked) track("print_inside");
     });
     // Remembered on this computer, because it depends on how its printer flips the sheet.
     const flipInside = document.getElementById("flipInside");
@@ -1080,16 +1106,19 @@
 
       if (/Presidency\s*Schedule/i.test(fullText) && !/Daily Schedule of Ordinances/i.test(fullText)) {
         savePresidency(fullText);
+        track("presidency");
         return;
       }
       if (/Daily Schedule of Ordinances/i.test(fullText)) {
         parseSchedule(fullText);
         markLoaded("Temple Schedule loaded");
+        track("schedule");
       } else {
         // Any other PDF (the worker assignment chart) goes on the back.
         await renderBackPage(pdf);
         markLoaded(/female/i.test(fullText.replace(/\s+/g, "")) ? "Women's Shift Schedule loaded"
           : /male/i.test(fullText.replace(/\s+/g, "")) ? "Men's Shift Schedule loaded" : "Shift Schedule loaded");
+        track("chart");
       }
       btnRow.classList.add("visible");
     }
