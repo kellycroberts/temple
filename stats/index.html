@@ -57,6 +57,12 @@
     if (r.status === 401) { err.textContent = "Wrong passcode."; return; }
     if (!r.ok) { err.textContent = "Could not load the numbers (error " + r.status + ")."; return; }
     const data = await r.json();
+    // Counting started Dec 12, 2026: leave out the days before the first day with
+    // any numbers (they are all zeros). Quiet days after that still show.
+    const hasData = (d) => d.people || Object.keys(d.counts || {}).length;
+    let last = data.days.length - 1;
+    while (last > 0 && !hasData(data.days[last])) last--;
+    data.days = data.days.slice(0, last + 1);
     const sum = (k) => data.days.reduce((a, d) => a + (d.counts[k] || 0), 0);
     const tiles = [
       [data.peopleInPeriod, "People (different browsers)"],
