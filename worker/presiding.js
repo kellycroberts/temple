@@ -101,10 +101,12 @@ export default {
       day.counts[type] = (day.counts[type] || 0) + 1;
       if (id && Object.keys(day.visitors).length < 5000) day.visitors[id] = 1;
       // Prints also record which shift (AM / Mid / PM) and which schedule date.
-      if (type === "print" && ["AM", "Mid", "PM"].includes(body.shift)) {
+      // A print with no shift picked on the card is counted as "none".
+      if (type === "print") {
+        const shift = ["AM", "Mid", "PM"].includes(body.shift) ? body.shift : "none";
         const sd = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : "unknown";
         day.shifts = day.shifts || {};
-        const k = sd + "|" + body.shift;
+        const k = sd + "|" + shift;
         day.shifts[k] = (day.shifts[k] || 0) + 1;
       }
       await env.PRESIDENCY.put(key, JSON.stringify(day), { expirationTtl: 400 * 86400 });
@@ -132,7 +134,7 @@ export default {
         .map(([k, prints]) => { const [date, shift] = k.split("|"); return { date, shift, prints }; })
         .sort((a, b) => {
           const da = a.date === "unknown" ? "" : a.date, db = b.date === "unknown" ? "" : b.date; // newest first, no-date last
-          return da < db ? 1 : da > db ? -1 : ["AM", "Mid", "PM"].indexOf(a.shift) - ["AM", "Mid", "PM"].indexOf(b.shift);
+          return da < db ? 1 : da > db ? -1 : ["AM", "Mid", "PM", "none"].indexOf(a.shift) - ["AM", "Mid", "PM", "none"].indexOf(b.shift);
         });
       return json({ days, peopleInPeriod: everyone.size, shifts: shiftList });
     }

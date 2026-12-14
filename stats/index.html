@@ -85,15 +85,41 @@
 
     // Which shifts printed cards (from the AM / Mid / PM picked on the Shift Notes).
     const shifts = data.shifts || [];
-    const per = { AM: 0, Mid: 0, PM: 0 };
+    const SHIFTS = ["AM", "Mid", "PM", "none"];
+    const shiftName = (k) => (k === "none" ? "Not picked" : k);
+    const per = { AM: 0, Mid: 0, PM: 0, none: 0 };
     shifts.forEach((s) => { per[s.shift] = (per[s.shift] || 0) + s.prints; });
     html += '<h2 style="font-size:18px;margin:28px 0 10px">Shifts printed</h2>';
     html += '<div class="tiles" style="margin-top:0">' + ["AM", "Mid", "PM"].map((k) => '<div class="tile"><div class="n">' + per[k] + '</div><div class="l">' + k + " shift prints</div></div>").join("") + "</div>";
+    if (per.none) html += '<p class="note">' + per.none + " print" + (per.none === 1 ? "" : "s") + " with no shift picked on the card.</p>";
+
+    // By day of the week (from the Temple Schedule's date) and shift.
+    const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const grid = {};
+    let noDate = 0;
+    shifts.forEach((s) => {
+      if (s.date === "unknown") { noDate += s.prints; return; }
+      const d = DAYS[new Date(s.date + "T12:00:00Z").getUTCDay()];
+      grid[d] = grid[d] || {};
+      grid[d][s.shift] = (grid[d][s.shift] || 0) + s.prints;
+    });
+    const dayRows = ["Wed", "Thu", "Fri", "Sat"].concat(DAYS.filter((d) => grid[d] && !["Wed", "Thu", "Fri", "Sat"].includes(d)));
+    const cols = ["AM", "Mid", "PM"].concat(per.none ? ["none"] : []);
+    html += '<h2 style="font-size:18px;margin:28px 0 10px">Prints by day and shift</h2>';
+    html += "<table><thead><tr><th>Day</th>" + cols.map((c) => "<th>" + shiftName(c) + "</th>").join("") + "<th>Total</th></tr></thead><tbody>";
+    for (const d of dayRows) {
+      const row = grid[d] || {};
+      const tot = cols.reduce((n, c) => n + (row[c] || 0), 0);
+      html += "<tr><td>" + d + "</td>" + cols.map((c) => "<td>" + (row[c] || 0) + "</td>").join("") + "<td><b>" + tot + "</b></td></tr>";
+    }
+    html += "</tbody></table>";
+    if (noDate) html += '<p class="note">' + noDate + " print" + (noDate === 1 ? "" : "s") + " had no Temple Schedule date, so no day.</p>";
+
     if (shifts.length) {
       html += "<table><thead><tr><th>Schedule date</th><th>Shift</th><th>Prints</th></tr></thead><tbody>";
       for (const s of shifts) {
         const dt = s.date === "unknown" ? "No schedule date" : new Date(s.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-        html += "<tr><td>" + esc(dt) + "</td><td>" + esc(s.shift) + "</td><td>" + s.prints + "</td></tr>";
+        html += "<tr><td>" + esc(dt) + "</td><td>" + esc(shiftName(s.shift)) + "</td><td>" + s.prints + "</td></tr>";
       }
       html += "</tbody></table>";
     } else {
