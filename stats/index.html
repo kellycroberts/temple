@@ -24,7 +24,7 @@
   th { background: #1e3a5f; color: #fff; font-weight: 600; font-size: 13px; }
   tr.zero td { color: #94a3b8; }
   .bar { display: inline-block; height: 10px; background: #88b999; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
-  .monthbar { display: flex; gap: 8px; align-items: center; margin-top: 20px; }
+  .monthbar { display: flex; gap: 8px; align-items: center; margin: 20px 0 16px; }
   .monthbar select { font-size: 17px; font-weight: 700; padding: 8px 12px; }
   .monthbar button { font-size: 20px; padding: 6px 14px; line-height: 1; }
   .monthbar button:disabled { opacity: .35; cursor: default; }
@@ -55,9 +55,7 @@
     <button type="button" class="danger" id="clearAll">Clear everything</button>
     <span id="clearMsg" class="note"></span>
   </div>
-  <p class="note">"People" counts browsers, not names: each browser gets a random id the first time it opens the page.
-  The same person on two computers counts twice, and clearing the browser makes them new.
-  "Name" is the name on line 1 of the Shift Schedule loaded in that browser (the shift coordinator). It shows only after a Shift Schedule has been loaded there,
+  <p class="note">"Name" is the name on line 1 of the Shift Schedule loaded in that browser (the shift coordinator). It shows only after a Shift Schedule has been loaded there,
   and stays with that browser until another Shift Schedule is loaded. Nothing else about anyone is kept.</p>
 </main>
 <script>
@@ -82,16 +80,7 @@
     let last = data.days.length - 1;
     while (last > 0 && !hasData(data.days[last])) last--;
     data.days = data.days.slice(0, last + 1);
-    const sum = (k) => data.days.reduce((a, d) => a + (d.counts[k] || 0), 0);
-    const tiles = [
-      [data.peopleInPeriod, "People (different browsers)"],
-      [sum("visit"), "Page opens"],
-      [sum("schedule"), "Temple Schedules loaded"],
-      [sum("chart"), "Shift Schedules loaded"],
-      [sum("preview"), "3D Previews opened"],
-      [sum("print"), "Cards printed"],
-    ];
-    let html = '<div class="tiles">' + tiles.map((t) => '<div class="tile"><div class="n">' + t[0] + '</div><div class="l">' + t[1] + "</div></div>").join("") + "</div>";
+    let html = "";
     // One row per date and name. Counts sent without a name (before a Shift
     // Schedule was loaded in that browser) go on a row with the name left blank.
     const KEYS = ["visit", "schedule", "chart", "preview", "print", "print_inside"];
