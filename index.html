@@ -853,6 +853,9 @@
         if (!/^\d{1,3}$/.test(i.str.trim()) || i.x >= header.x || i.y <= header.y) continue;
         if (!rows.some((r) => Math.abs(r.y - i.y) < i.size * 0.6)) rows.push(i);
       }
+      // Row 1 is the shift coordinator: remember that name so the private usage
+      // report can show who is using the card.
+      const first = rows.slice().sort((a, b) => a.y - b.y)[0];
       const names = [];
       for (const r of rows) {
         const parts = items
@@ -860,6 +863,7 @@
           .sort((a, b) => a.x - b.x);
         const name = parts.map((pt) => pt.str).join(" ").replace(/\s+/g, " ").trim();
         if (!name) continue;
+        if (r === first && r.str.trim() === "1") setChartName(gender, name);
 
         // Look for dark (not colored) ink in the Name cell, staying clear of the cell borders.
         const x0 = Math.ceil(header.x + 4), x1 = Math.floor(gridX - 3);
@@ -916,8 +920,10 @@
 
     // ---------- Usage counts (private; only Kelly sees them, with her passcode) ----------
     // Sends one small count per event: page opened, PDF loaded, preview, print.
-    // Nothing typed, no file contents, no names. Each browser gets a random id
-    // so different people can be counted without knowing who they are.
+    // Nothing typed and no file contents. Each browser gets a random id so
+    // different people can be counted. Once a Shift Schedule is loaded, the name
+    // on its line 1 (the shift coordinator) is remembered in this browser and
+    // sent too, so Kelly's report can show who is using the card.
     function visitorId() {
       try {
         let id = localStorage.getItem("templeVisitorId");
@@ -928,9 +934,20 @@
         return id;
       } catch { return ""; }
     }
+    const NAME_KEY = "templeChartName";
+    const chartNames = {}; // "M" / "F" / "?" -> line 1 name from that chart
+    function setChartName(gender, name) {
+      chartNames[gender] = name;
+      const all = ["F", "M", "?"].map((g) => chartNames[g]).filter(Boolean);
+      try { localStorage.setItem(NAME_KEY, [...new Set(all)].join(" / ")); } catch {}
+    }
+    function chartName() {
+      try { return localStorage.getItem(NAME_KEY) || ""; } catch { return ""; }
+    }
     function track(type, extra) {
       try {
-        const body = JSON.stringify({ type, id: visitorId(), ...(extra || {}) });
+        const name = chartName();
+        const body = JSON.stringify({ type, id: visitorId(), ...(name ? { name } : {}), ...(extra || {}) });
         if (!navigator.sendBeacon || !navigator.sendBeacon(PRES_API + "/hit", body)) {
           fetch(PRES_API + "/hit", { method: "POST", body, keepalive: true }).catch(() => {});
         }
