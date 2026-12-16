@@ -6,8 +6,10 @@
 // POST /presidency  (header X-Passcode)  body {"dates": {"2026-12-12": "Payne/Rhien", ...}}
 //      Saves or replaces dates. Needs the ADMIN_PASSCODE secret.
 // POST /hit  body {"type": "visit", "id": "<random id kept in that browser>"}
-//      Counts page use per day. Stores no names, IP addresses or file contents:
-//      only a count per event type and the random browser ids seen that day.
+//      Counts page use per day. Stores no IP addresses or file contents: only a
+//      count per event type, the random browser ids seen that day, and the
+//      optional "name" sent with it (line 1 of the Shift Schedule that browser
+//      loaded, i.e. the shift coordinator) with its own counts per event type.
 // GET  /stats.json?days=30  (header X-Passcode) -> the counts, for the private
 //      page at temple.kellycroberts.net/stats (old /stats here redirects there)
 
@@ -100,6 +102,15 @@ export default {
       day.visitors = day.visitors || {};
       day.counts[type] = (day.counts[type] || 0) + 1;
       if (id && Object.keys(day.visitors).length < 5000) day.visitors[id] = 1;
+      const name = typeof body.name === "string"
+        ? body.name.replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) : "";
+      if (name) {
+        day.names = day.names || {};
+        if (day.names[name] || Object.keys(day.names).length < 500) {
+          const c = (day.names[name] = day.names[name] || {});
+          c[type] = (c[type] || 0) + 1;
+        }
+      }
       // Prints also record which shift (AM / Mid / PM) and which schedule date.
       // A print with no shift picked on the card is counted as "none".
       if (type === "print") {
@@ -128,7 +139,7 @@ export default {
         const ids = Object.keys(day.visitors || {});
         ids.forEach((i) => everyone.add(i));
         for (const [k, c] of Object.entries(day.shifts || {})) shifts[k] = (shifts[k] || 0) + c;
-        days.push({ date, people: ids.length, counts: day.counts || {} });
+        days.push({ date, people: ids.length, counts: day.counts || {}, names: day.names || {} });
       }
       const shiftList = Object.entries(shifts)
         .map(([k, prints]) => { const [date, shift] = k.split("|"); return { date, shift, prints }; })

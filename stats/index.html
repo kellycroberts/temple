@@ -20,6 +20,7 @@
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(15,23,42,.06); font-size: 14px; }
   th, td { padding: 9px 12px; text-align: right; border-bottom: 1px solid #e2e8f0; }
   th:first-child, td:first-child { text-align: left; }
+  td.who, th.who { text-align: left; }
   th { background: #1e3a5f; color: #fff; font-weight: 600; font-size: 13px; }
   tr.zero td { color: #94a3b8; }
   .bar { display: inline-block; height: 10px; background: #88b999; border-radius: 3px; vertical-align: middle; margin-right: 6px; }
@@ -40,7 +41,9 @@
   <div id="err" class="err"></div>
   <div id="out"></div>
   <p class="note">"People" counts browsers, not names: each browser gets a random id the first time it opens the page.
-  The same person on two computers counts twice, and clearing the browser makes them new. Nothing else about anyone is kept.</p>
+  The same person on two computers counts twice, and clearing the browser makes them new.
+  "Name" is the name on line 1 of the Shift Schedule loaded in that browser (the shift coordinator). It shows only after a Shift Schedule has been loaded there,
+  and stays with that browser until another Shift Schedule is loaded. Nothing else about anyone is kept.</p>
 </main>
 <script>
   const KEY = "templeStatsPasscode";
@@ -74,14 +77,36 @@
     ];
     const max = Math.max(1, ...data.days.map((d) => d.counts.visit || 0));
     let html = '<div class="tiles">' + tiles.map((t) => '<div class="tile"><div class="n">' + t[0] + '</div><div class="l">' + t[1] + "</div></div>").join("") + "</div>";
-    html += "<table><thead><tr><th>Date</th><th>People</th><th>Page opens</th><th>Temple Sched.</th><th>Shift Sched.</th><th>Previews</th><th>Prints</th><th>With notes</th></tr></thead><tbody>";
+    html += "<table><thead><tr><th>Date</th><th>People</th><th>Page opens</th><th>Temple Sched.</th><th>Shift Sched.</th><th>Previews</th><th>Prints</th><th>With notes</th><th class='who'>Name</th></tr></thead><tbody>";
     for (const d of data.days) {
       const c = d.counts, v = c.visit || 0;
       const dt = new Date(d.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
       html += '<tr class="' + (v || d.people ? "" : "zero") + '"><td>' + esc(dt) + "</td><td>" + d.people + '</td><td><span class="bar" style="width:' + Math.round((v / max) * 60) + 'px"></span>' + v +
-        "</td><td>" + (c.schedule || 0) + "</td><td>" + (c.chart || 0) + "</td><td>" + (c.preview || 0) + "</td><td>" + (c.print || 0) + "</td><td>" + (c.print_inside || 0) + "</td></tr>";
+        "</td><td>" + (c.schedule || 0) + "</td><td>" + (c.chart || 0) + "</td><td>" + (c.preview || 0) + "</td><td>" + (c.print || 0) + "</td><td>" + (c.print_inside || 0) + '</td><td class="who">' + Object.keys(d.names || {}).map(esc).join("<br>") + "</td></tr>";
     }
     html += "</tbody></table>";
+
+    // Who is using it: the name on line 1 of the Shift Schedule each browser loaded.
+    const who = {};
+    for (const d of data.days) {
+      for (const [n, c] of Object.entries(d.names || {})) {
+        const w = (who[n] = who[n] || { days: 0, opens: 0, prints: 0, last: d.date });
+        w.days++; w.opens += c.visit || 0; w.prints += c.print || 0;
+        if (d.date > w.last) w.last = d.date;
+      }
+    }
+    const whoList = Object.entries(who).sort((a, b) => (a[1].last < b[1].last ? 1 : a[1].last > b[1].last ? -1 : b[1].days - a[1].days));
+    html += '<h2 style="font-size:18px;margin:28px 0 10px">Who is using it</h2>';
+    if (whoList.length) {
+      html += "<table><thead><tr><th>Name</th><th>Days used</th><th>Page opens</th><th>Prints</th><th>Last used</th></tr></thead><tbody>";
+      for (const [n, w] of whoList) {
+        const dt = new Date(w.last + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+        html += "<tr><td>" + esc(n) + "</td><td>" + w.days + "</td><td>" + w.opens + "</td><td>" + w.prints + "</td><td>" + esc(dt) + "</td></tr>";
+      }
+      html += "</tbody></table>";
+    } else {
+      html += '<p class="note">No names yet in this period. A name shows once someone loads a Shift Schedule.</p>';
+    }
 
     // Which shifts printed cards (from the AM / Mid / PM picked on the Shift Notes).
     const shifts = data.shifts || [];
