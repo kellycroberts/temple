@@ -162,11 +162,11 @@
     .time { font-weight: 700; margin-right: 4px; white-space: nowrap; }
     /* Write-in space for actual Endowment attendance */
     .actual { margin-left: auto; padding-left: 8px; width: 92px; text-align: right; flex-shrink: 0; white-space: nowrap; font-weight: 600; color: #334155; }
-    .actual .blank { display: inline-block; width: 26px; border-bottom: 1px solid #475569; margin: 0 6px 0 3px; }
+    .actual .blank { display: inline-block; width: 26px; border-bottom: 1.5px solid #334155; margin: 0 6px 0 3px; }
     .actual .blank:last-child { margin-right: 0; }
     /* Write-in space for the hour's total, to the right of the actual F / M */
     .total { padding-left: 8px; width: 40px; text-align: right; flex-shrink: 0; }
-    .total .blank { display: inline-block; width: 32px; border-bottom: 1px solid #475569; }
+    .total .blank { display: inline-block; width: 32px; border-bottom: 1.5px solid #334155; }
     .total-label { width: 42px; text-align: right; color: #ffffff; font-size: 10px; font-weight: 600; letter-spacing: 0.8px; }
     .endowments .card-header { display: flex; }
     .endowments .card-header { align-items: center; }
@@ -214,11 +214,11 @@
       width: 100%; min-height: 340px; flex: 1; border: none; resize: none; outline: none;
       font: 14px/34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: #0f172a; padding: 0 4px; background-color: transparent;
-      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 33px, #94a3b8 33px, #94a3b8 34px);
+      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 32px, #475569 32px, #475569 34px);
       background-attachment: local;
     }
     .notes-area:focus, .line-input:focus { background-color: #f8fafc; }
-    .meeting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-bottom: 6px; border: 1.5px solid #94a3b8; border-radius: 8px; padding: 8px 12px 10px; }
+    .meeting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-bottom: 6px; border: 1.5px solid #475569; border-radius: 8px; padding: 8px 12px 10px; }
     .meeting label { display: flex; align-items: flex-end; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; color: #475569; white-space: nowrap; text-transform: uppercase; }
     .meeting .wide, .meeting-title { grid-column: 1 / -1; }
     .meeting-title { font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; color: #1e3a5f; }
@@ -236,7 +236,7 @@
     .in-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; }
     .in-cols .col-label { font-size: 11px; font-weight: 600; color: #475569; letter-spacing: 0.4px; padding-top: 4px; }
     .line-input {
-      width: 100%; min-width: 0; height: 28px; border: none; border-bottom: 1px solid #94a3b8; border-radius: 0;
+      width: 100%; min-width: 0; height: 28px; border: none; border-bottom: 1.5px solid #475569; border-radius: 0;
       background: transparent; font-family: inherit; font-size: 13.5px; color: #0f172a; padding: 0 2px; outline: none;
     }
     .needs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 13.5px; padding: 8px 14px; }
@@ -342,7 +342,7 @@
       .notes-area:focus, .line-input:focus { background-color: transparent; }
       .in-when select { border-bottom: none; }
       /* Not picked: print a blank line to write the shift on. */
-      .in-when select.unpicked { background: none; color: transparent; border-bottom: 1px solid #334155; min-width: 34px; }
+      .in-when select.unpicked { background: none; color: transparent; border-bottom: 1.5px solid #334155; min-width: 34px; }
       /* Schedule of ordinances on the left half: the back once folded. */
       .sheet {
         position: absolute;
