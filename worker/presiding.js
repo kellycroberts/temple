@@ -10,8 +10,12 @@
 //      count per event type, the random browser ids seen that day, and the
 //      optional "name" sent with it (line 1 of the Shift Schedule that browser
 //      loaded, i.e. the shift coordinator) with its own counts per event type.
-// GET  /stats.json?days=30  (header X-Passcode) -> the counts, for the private
-//      page at temple.kellycroberts.net/stats (old /stats here redirects there)
+// GET  /stats.json?month=YYYY-MM  (header X-Passcode) -> that month's counts,
+//      plus the list of months that have any, for the private page at
+//      temple.kellycroberts.net/stats (old /stats here redirects there).
+//      ?days=30 still works for a rolling window. Counts are kept until cleared.
+// POST /stats/clear  (header X-Passcode)  body {"month": "YYYY-MM"} or {"all": true}
+//      Deletes the counts for that month, or all of them.
 
 const ALLOWED_ORIGIN = "https://temple.kellycroberts.net";
 const DAYS_BACK = 7;
@@ -47,6 +51,18 @@ function dayKey(back = 0) {
 }
 
 const EVENTS = ["visit", "schedule", "chart", "presidency", "preview", "print", "print_inside"];
+
+// All saved usage days ("s:YYYY-MM-DD" keys), with their expiry if any.
+async function statKeys(env) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await env.PRESIDENCY.list({ prefix: "s:", cursor });
+    keys.push(...page.keys);
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  return keys;
+}
 
 function sameText(a, b) {
   // Compare without stopping at the first difference.
@@ -120,7 +136,7 @@ export default {
         const k = sd + "|" + shift;
         day.shifts[k] = (day.shifts[k] || 0) + 1;
       }
-      await env.PRESIDENCY.put(key, JSON.stringify(day), { expirationTtl: 400 * 86400 });
+      await env.PRESIDENCY.put(key, JSON.stringify(day)); // kept until cleared on the stats page
       return json({ ok: true });
     }
 
@@ -128,12 +144,35 @@ export default {
       if (!env.ADMIN_PASSCODE || !sameText(request.headers.get("X-Passcode") || "", env.ADMIN_PASSCODE)) {
         return json({ error: "wrong passcode" }, 401);
       }
-      const n = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 366);
+      // Every saved day, to list the months that have counts. Days saved
+      // before counts were kept for good had a 400-day expiry: save them
+      // again without it so the archive keeps them.
+      const keys = await statKeys(env);
+      for (const k of keys) {
+        if (k.expiration) { const v = await env.PRESIDENCY.get(k.name); if (v) await env.PRESIDENCY.put(k.name, v); }
+      }
+      const thisMonth = dayKey().slice(0, 7);
+      const months = [...new Set(keys.map((k) => k.name.slice(2, 9)).concat(thisMonth))].sort().reverse();
+
+      // Which dates to show: one month (newest day first, not past today), or the last N days.
+      const dates = [];
+      // No month or days asked for: the current month.
+      const month = url.searchParams.get("month") || (url.searchParams.get("days") ? "" : thisMonth);
+      if (/^\d{4}-\d{2}$/.test(month)) {
+        const [y, m] = month.split("-").map(Number);
+        const today = dayKey();
+        for (let d = new Date(Date.UTC(y, m, 0)).getUTCDate(); d >= 1; d--) {
+          const date = month + "-" + String(d).padStart(2, "0");
+          if (date <= today) dates.push(date);
+        }
+      } else {
+        const n = Math.min(Math.max(parseInt(url.searchParams.get("days") || "30", 10) || 30, 1), 366);
+        for (let b = 0; b < n; b++) dates.push(dayKey(b));
+      }
       const days = [];
       const everyone = new Set();
       const shifts = {};
-      for (let b = 0; b < n; b++) {
-        const date = dayKey(b);
+      for (const date of dates) {
         let day;
         try { day = JSON.parse((await env.PRESIDENCY.get("s:" + date)) || "{}"); } catch { day = {}; }
         const ids = Object.keys(day.visitors || {});
@@ -147,7 +186,21 @@ export default {
           const da = a.date === "unknown" ? "" : a.date, db = b.date === "unknown" ? "" : b.date; // newest first, no-date last
           return da < db ? 1 : da > db ? -1 : ["AM", "Mid", "PM", "none"].indexOf(a.shift) - ["AM", "Mid", "PM", "none"].indexOf(b.shift);
         });
-      return json({ days, peopleInPeriod: everyone.size, shifts: shiftList });
+      return json({ days, peopleInPeriod: everyone.size, shifts: shiftList, months, month: /^\d{4}-\d{2}$/.test(month) ? month : null });
+    }
+
+    if (request.method === "POST" && url.pathname === "/stats/clear") {
+      if (!env.ADMIN_PASSCODE || !sameText(request.headers.get("X-Passcode") || "", env.ADMIN_PASSCODE)) {
+        return json({ error: "wrong passcode" }, 401);
+      }
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "bad JSON" }, 400); }
+      const all = body && body.all === true;
+      const month = body && /^\d{4}-\d{2}$/.test(body.month || "") ? body.month : null;
+      if (!all && !month) return json({ error: "say which month, or all" }, 400);
+      const keys = (await statKeys(env)).filter((k) => all || k.name.startsWith("s:" + month));
+      for (const k of keys) await env.PRESIDENCY.delete(k.name);
+      return json({ cleared: keys.length });
     }
 
     if (request.method === "GET" && (url.pathname === "/stats" || url.pathname === "/stats/")) {
