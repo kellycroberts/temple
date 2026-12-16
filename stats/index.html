@@ -75,14 +75,25 @@
       [sum("preview"), "3D Previews opened"],
       [sum("print"), "Cards printed"],
     ];
-    const max = Math.max(1, ...data.days.map((d) => d.counts.visit || 0));
     let html = '<div class="tiles">' + tiles.map((t) => '<div class="tile"><div class="n">' + t[0] + '</div><div class="l">' + t[1] + "</div></div>").join("") + "</div>";
-    html += "<table><thead><tr><th>Date</th><th>People</th><th>Page opens</th><th>Temple Sched.</th><th>Shift Sched.</th><th>Previews</th><th>Prints</th><th>With notes</th><th class='who'>Name</th></tr></thead><tbody>";
+    // One row per date and name. Counts sent without a name (before a Shift
+    // Schedule was loaded in that browser) go on a row with the name left blank.
+    const KEYS = ["visit", "schedule", "chart", "preview", "print", "print_inside"];
+    const rows = [];
     for (const d of data.days) {
-      const c = d.counts, v = c.visit || 0;
-      const dt = new Date(d.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-      html += '<tr class="' + (v || d.people ? "" : "zero") + '"><td>' + esc(dt) + "</td><td>" + d.people + '</td><td><span class="bar" style="width:' + Math.round((v / max) * 60) + 'px"></span>' + v +
-        "</td><td>" + (c.schedule || 0) + "</td><td>" + (c.chart || 0) + "</td><td>" + (c.preview || 0) + "</td><td>" + (c.print || 0) + "</td><td>" + (c.print_inside || 0) + '</td><td class="who">' + Object.keys(d.names || {}).map(esc).join("<br>") + "</td></tr>";
+      const named = Object.entries(d.names || {}).sort((a, b) => a[0].localeCompare(b[0]));
+      const rest = {};
+      KEYS.forEach((k) => { rest[k] = Math.max(0, (d.counts[k] || 0) - named.reduce((n, [, c]) => n + (c[k] || 0), 0)); });
+      named.forEach(([n, c]) => rows.push({ date: d.date, name: n, c }));
+      if (!named.length || KEYS.some((k) => rest[k])) rows.push({ date: d.date, name: "", c: rest });
+    }
+    const max = Math.max(1, ...rows.map((r) => r.c.visit || 0));
+    html += "<table><thead><tr><th>Date</th><th class='who'>Name</th><th>Page opens</th><th>Temple Sched.</th><th>Shift Sched.</th><th>Previews</th><th>Prints</th><th>With notes</th></tr></thead><tbody>";
+    for (const r of rows) {
+      const c = r.c, v = c.visit || 0;
+      const dt = new Date(r.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+      html += '<tr class="' + (KEYS.some((k) => c[k]) ? "" : "zero") + '"><td>' + esc(dt) + '</td><td class="who">' + esc(r.name) + '</td><td><span class="bar" style="width:' + Math.round((v / max) * 60) + 'px"></span>' + v +
+        "</td><td>" + (c.schedule || 0) + "</td><td>" + (c.chart || 0) + "</td><td>" + (c.preview || 0) + "</td><td>" + (c.print || 0) + "</td><td>" + (c.print_inside || 0) + "</td></tr>";
     }
     html += "</tbody></table>";
 
