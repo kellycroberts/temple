@@ -1072,6 +1072,17 @@
       sel.classList.toggle("unpicked", !sel.value);
     }
     document.getElementById("shiftSel").addEventListener("change", markShift);
+
+    // The Shift Schedule prints the shift under its title, e.g. "Saturday AM",
+    // so pick it automatically. (It can still be changed by hand.)
+    function setShiftFromChart(text) {
+      const m = text.match(/\b(?:Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\s+(AM|Mid(?:day)?|PM)\b/i);
+      if (!m) return;
+      const v = m[1].toUpperCase().startsWith("MID") ? "Mid" : m[1].toUpperCase();
+      const sel = document.getElementById("shiftSel");
+      sel.value = v;
+      markShift();
+    }
     markShift();
 
     function clearInside() {
@@ -1148,6 +1159,7 @@
       } else {
         // Any other PDF (the worker assignment chart) goes on the back.
         await renderBackPage(pdf);
+        setShiftFromChart(fullText);
         markLoaded(/female/i.test(fullText.replace(/\s+/g, "")) ? "Women's Shift Schedule loaded"
           : /male/i.test(fullText.replace(/\s+/g, "")) ? "Men's Shift Schedule loaded" : "Shift Schedule loaded");
         track("chart");
