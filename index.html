@@ -1287,6 +1287,9 @@
             mins,
             html: `<span class="time">${time}</span> — <strong>${total}</strong> | ${fTotal} F | ${mTotal} M${guestNote}${liveNote}<span class="actual">F<span class="blank"></span>M<span class="blank"></span></span><span class="total"><span class="blank"></span></span>`
           });
+        } else if (/Living\s+Sealing/i.test(block)) {
+          // A wedding: the couple plus guests, listed apart from proxy counts.
+          sealings.push({ mins, html: livingSealingHtml(time, block) });
         } else if (/Sealing/i.test(block)) {
           const g = genderCounts(block);
           const fVal = g.F;
@@ -1350,6 +1353,23 @@
         counts[g] += parseInt(m[1], 10);
       }
       return counts;
+    }
+
+    // Living sealing (wedding), e.g.
+    // "11:00 AM — Wedding: couple + 40 guests · Proxy Room 2 · arrive 10:00"
+    function livingSealingHtml(time, block) {
+      const sealingsMatch = block.match(/(\d+)\s+Total\s+Living\s+Sealings?/i);
+      const sealingCount = sealingsMatch ? parseInt(sealingsMatch[1], 10) : 1;
+      const guestsMatch = block.match(/(\d+)\s+Total\s+Guests?/i);
+      const guests = guestsMatch ? parseInt(guestsMatch[1], 10) : 0;
+      const roomMatch = block.match(/\bRoom\s+(.+?)(?=\s+\d{1,2}:\d{2}\s*(?:AM|PM)\s+arrival|\s+Sealer\b|\s+Details\b|\n|$)/i);
+      const arrivalMatch = block.match(/(\d{1,2}:\d{2})\s*(?:AM|PM)\s+arrival/i);
+
+      const who = sealingCount > 1 ? `${sealingCount} couples` : "couple";
+      const parts = [`Wedding: ${who}${guests ? ` + ${guests} guest${guests === 1 ? "" : "s"}` : ""}`];
+      if (roomMatch) parts.push(roomMatch[1].trim());
+      if (arrivalMatch) parts.push(`arrive ${arrivalMatch[1]}`);
+      return `<span class="time">${time}</span> — <strong>${parts.join(" · ")}</strong>`;
     }
 
     // People listed without a gender (e.g. "1 Unassigned Guests (gender unknown)").
