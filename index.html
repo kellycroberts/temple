@@ -211,14 +211,18 @@
     }
     /* Until a shift is picked, the picker stands out (screen only) so the print count gets the right shift. */
     .in-when select.unpicked { background: #fde68a; border-radius: 3px; padding: 0 6px; }
+    /* Shift Notes: real ruled lines (bordered rows) behind the textarea, so they print
+       the same as the lines in the other boxes. A background gradient printed as a few huge lines. */
+    .notes-box { position: relative; flex: 1; min-height: 340px; overflow: hidden; }
+    .notes-rules { position: absolute; inset: 0; pointer-events: none; }
+    .notes-rules div { height: 30px; box-sizing: border-box; border-bottom: 1.5px solid #475569; }
     .notes-area {
-      width: 100%; min-height: 340px; flex: 1; border: none; resize: none; outline: none;
-      font: 14px/34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      color: #0f172a; padding: 0 4px; background-color: transparent;
-      background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 32px, #475569 32px, #475569 34px);
-      background-attachment: local;
+      position: relative; display: block; width: 100%; height: 100%; border: none; resize: none; outline: none;
+      font: 14px/30px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a; padding: 0 4px; margin: 0; background: transparent; overflow: hidden; box-sizing: border-box;
     }
-    .notes-area:focus, .line-input:focus { background-color: #f8fafc; }
+    .line-input:focus { background-color: #f8fafc; }
+    .notes-box:focus-within { background-color: #f8fafc; }
     .meeting { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; margin-bottom: 6px; border: 1.5px solid #475569; border-radius: 8px; padding: 8px 12px 10px; }
     .meeting label { display: flex; align-items: flex-end; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.3px; color: #475569; white-space: nowrap; text-transform: uppercase; }
     .meeting .wide, .meeting-title { grid-column: 1 / -1; }
@@ -250,7 +254,7 @@
 
     /* The inside pages inside the 3D preview (copies, not editable there). */
     .p3-paper .in-panel { width: 528px; height: 816px; padding: 40px; pointer-events: none; }
-    .p3-paper .notes-area { min-height: 0; }
+    .p3-paper .notes-box { min-height: 0; }
     .p3-face.p3-paper.has-inside { background: #ffffff; }
 
     /* Wide screens: notes on the left, drop box and card on the right. */
@@ -339,8 +343,8 @@
       .inside-top, .howto { display: none !important; }
       .inside-spread { flex-wrap: nowrap; gap: 0; }
       .in-panel { width: 5.5in; height: 8.5in; padding: 40px; }
-      .notes-area { min-height: 0; overflow: hidden; }
-      .notes-area:focus, .line-input:focus { background-color: transparent; }
+      .notes-box { min-height: 0; }
+      .notes-box:focus-within, .line-input:focus { background-color: transparent; }
       .in-when select { border-bottom: none; }
       /* Not picked: print a blank line to write the shift on. */
       .in-when select.unpicked { background: none; color: transparent; border-bottom: 1.5px solid #334155; min-width: 34px; }
@@ -494,7 +498,10 @@
           <label class="wide">Announcements <input class="line-input" /></label>
           <label class="wide"><input class="line-input" aria-label="More announcements" /></label>
         </div>
-        <textarea class="notes-area" id="shiftNotes" aria-label="Shift notes"></textarea>
+        <div class="notes-box">
+          <div class="notes-rules" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+          <textarea class="notes-area" id="shiftNotes" aria-label="Shift notes"></textarea>
+        </div>
       </div>
       <div class="in-panel" id="insideRight">
         <div class="in-box workers">
